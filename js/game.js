@@ -25,8 +25,8 @@ const setMode=(m,instant)=>{if(m===mode&&!instant)return;mode=m;usT=0;tm=instant
 const syncMode=()=>setMode(inUS(car.position.x,car.position.z)?'car':'plane',true);
 // photo grids: images load by file name, missing ones remove themselves, click to enlarge
 const photoGrid=(base,n,alt)=>`<div class="kkp">${Array.from({length:n},(_,i)=>`<figure class="kkph"><img src="${base}${i+1}.jpg" alt="${esc(alt)}, photo ${i+1}" loading="lazy"></figure>`).join('')}</div>`;
-const gals=z=>(z.gal||[]).map(g=>`<p class="sub">// ${g.h}</p>`+(g.kk?KK.events.map(v=>`<p class="d">${esc(v.title||'KK #'+v.n)}${v.date?' · '+esc(v.date):''}</p>`+photoGrid('images/kk-'+v.n+'-',8,v.title||'KK #'+v.n)).join(''):photoGrid(g.base,g.n,g.alt))).join('');
-const P=$('#panel'),closeP=()=>{P.hidden=true},openP=k=>{const z=Z[k]||REG[k]||CITY[k];$('#pt').textContent='~/'+k;$('#pb').innerHTML=`<p class="d">visitor@${HANDLE}:~$ cat ${k}.md</p><h4>${z.t}</h4><div class="d">${z.sub}</div>`+(z.pics?`<div class="g">${z.pics.map((p,n)=>tile(p,'images/'+k+'-'+(n+1)+'.jpg')).join('')}</div>`:'')+gals(z)+z.html;$('#pb').scrollTop=0;P.hidden=false};
+const gals=z=>(z.gal||[]).map(g=>`<p class="sub">// ${g.h}</p>`+(g.kk?kkCarHtml():photoGrid(g.base,g.n,g.alt))).join('');
+const P=$('#panel'),closeP=()=>{P.hidden=true},openP=k=>{const z=Z[k]||REG[k]||CITY[k];$('#pt').textContent='~/'+k;$('#pb').innerHTML=`<p class="d">visitor@${HANDLE}:~$ cat ${k}.md</p><h4>${z.t}</h4><div class="d">${z.sub}</div>`+(z.pics?`<div class="g">${z.pics.map((p,n)=>tile(p,'images/'+k+'-'+(n+1)+'.jpg')).join('')}</div>`:'')+gals(z)+z.html;$('#pb').scrollTop=0;P.hidden=false;kkCarInit($('#pb'))};
 $('#pb').addEventListener('error',e=>{const f=e.target.tagName==='IMG'&&e.target.closest('.kkph');if(f)f.remove()},true);
 $('#pb').addEventListener('click',e=>{const f=e.target.closest('.kkph');if(f)f.classList.toggle('big')});
 $('#px').onclick=()=>{dis=cur;closeP()};

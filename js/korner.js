@@ -5,11 +5,8 @@
 (()=>{
 const q=s=>document.querySelector(s),root=q('#kk');
 if(!root||typeof KK==='undefined')return;
-const SLOTS=8,title=v=>v.title||'KK #'+v.n;
-const evs=KK.events;
-const slides=evs.map((v,i)=>`<article class="pj kkev kkslide" data-i="${i}" aria-label="${esc(title(v))}"><h3>${esc(title(v))}${v.date?` <span class="d">${esc(v.date)}</span>`:''}</h3>${v.menu?`<p>${esc(v.menu)}</p>`:''}${v.note?`<p class="d">${esc(v.note)}</p>`:''}<div class="kkpw"></div></article>`).join('');
-// one night at a time: photos are only requested for the night on screen and the next one
-const events=evs.length?`<div class="kkcar"><div class="kkbar"><button type="button" class="kkb" id="kkprev" aria-label="Newer night">&larr; newer</button><span class="d" id="kkpos" role="status" aria-live="polite"></span><button type="button" class="kkb" id="kknext" aria-label="Older night">older &rarr;</button></div><div class="kktrack" id="kktrack" tabindex="0" aria-label="Past nights. Swipe or use the arrow keys.">${slides}</div></div>`:`<p class="d">The first night is coming soon.</p>`;
+
+const events=kkCarHtml();
 const n=KK.next||{};
 const next=n.when?`<p class="kk-next"><span class="u">[next]</span> ${esc(n.when)}${n.what?' · '+esc(n.what):''}<br><span class="d">${esc(n.where||'')}</span></p>`:`<p class="kk-next d">Next date coming soon. Join the list and you’ll hear first.</p>`;
 root.innerHTML=`<p class="kk-lead">${esc(KK.tagline)}</p>`
@@ -28,22 +25,7 @@ root.innerHTML=`<p class="kk-lead">${esc(KK.tagline)}</p>`
  </form><div id="kkfb"></div>
  <div id="kklw" hidden><p class="sub">// on the list: <span id="kkc">0</span> <span class="d">(names and corners only)</span></p><div class="tags" id="kkl"></div></div>`;
 
-// carousel: swipe, buttons or arrow keys; load photos lazily
-(()=>{
- const track=q('#kktrack');if(!track)return;
- const cards=[...track.children],pos=q('#kkpos'),prev=q('#kkprev'),next=q('#kknext');let cur=-1;
- const load=i=>{const c=cards[i];if(!c||c.dataset.l)return;c.dataset.l='1';const v=evs[i];c.querySelector('.kkpw').innerHTML=photoGrid('images/kk-'+v.n+'-',SLOTS,title(v))};
- const at=()=>Math.min(cards.length-1,Math.max(0,Math.round(track.scrollLeft/Math.max(1,track.clientWidth))));
- const sync=()=>{const i=at();if(i===cur)return;cur=i;load(i);load(i+1);
-  pos.textContent=title(evs[i])+' · '+(i+1)+' of '+cards.length;prev.disabled=i===0;next.disabled=i===cards.length-1};
- const go=i=>track.scrollTo({left:Math.min(cards.length-1,Math.max(0,i))*track.clientWidth,behavior:'smooth'});
- let raf=0;track.addEventListener('scroll',()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(sync)},{passive:true});
- prev.onclick=()=>go(at()-1);next.onclick=()=>go(at()+1);
- track.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.preventDefault();go(at()-1)}else if(e.key==='ArrowRight'){e.preventDefault();go(at()+1)}});
- addEventListener('resize',()=>track.scrollTo({left:Math.max(0,cur)*track.clientWidth}));
- sync();
-})();
-
+kkCarInit(root);
 // photos: drop the ones that don't exist, click one to enlarge
 root.addEventListener('error',e=>{if(e.target.tagName==='IMG'&&e.target.closest('.kkph'))e.target.closest('.kkph').remove()},true);
 root.addEventListener('click',e=>{const f=e.target.closest('.kkph');if(f)f.classList.toggle('big')});

@@ -117,7 +117,7 @@ body.wmax .dock{display:none}
 .kkev{margin:0 0 22px}
 .kkcar{margin:0 0 22px}.kkbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
 .kkb{font:inherit;font-size:12px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer}.kkb:hover:not(:disabled){border-color:var(--ok)}.kkb:disabled{opacity:.4;cursor:default}
-.kktrack{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}.kktrack::-webkit-scrollbar{display:none}.kktrack:focus-visible{outline:1px solid var(--ok);outline-offset:4px}
+.kktrack{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}.kktrack::-webkit-scrollbar{display:none}@media(hover:hover){.kktrack{cursor:grab}.kktrack.drag{cursor:grabbing;user-select:none}.kktrack.drag *{pointer-events:none}}.kktrack:focus-visible{outline:1px solid var(--ok);outline-offset:4px}
 .kkslide{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;margin:0;box-sizing:border-box;min-width:0}
 .kkp{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
 .kkp:empty::before{content:"// photos coming soon";color:var(--dim);font-size:12px}
