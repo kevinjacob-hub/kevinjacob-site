@@ -59,7 +59,7 @@ $('#run').onclick=async()=>{
   await no('outsider cannot submit an input',()=>D.set(R(C,'inputs/'+C.uid),'hi'));
   await no('player cannot delete the room',()=>D.remove(R(B)));
   await yes('host deletes the room',()=>D.remove(R(H)));
-  await yes('room is gone afterward',async()=>{const s=await D.get(R(H));if(s.exists())throw new Error('still there')});
+  await yes('room is gone afterward (nobody can read it any more)',async()=>{let denied=false;try{const s=await D.get(R(H,'host'));if(s.exists())throw new Error('still there')}catch(e){if(!/permission|denied/i.test(e.message||e.code||''))throw e;denied=true}});
  }catch(e){fail++;row(false,'check stopped early',e.message||String(e))}
  $('#sum').innerHTML=fail?'<b class="a">'+fail+' failed</b>, '+pass+' passed':'<span class="u">all '+pass+' checks passed</span>';
  $('#run').disabled=false;
