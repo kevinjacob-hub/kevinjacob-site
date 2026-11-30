@@ -3,78 +3,7 @@
 (()=>{
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 /* Packs of scales. Each scale is [name, clue prompt, what 1 means, what 10 means]. */
-const P="Name a person or character";
-const PACKS={
- "Classic":[
-  ["Food","Name a food","disgusting","delicious"],
-  ["Desserts","Name a dessert","plain","over the top"],
-  ["Movies","Name a movie","terrible","a masterpiece"],
-  ["Animals","Name an animal","harmless","deadly"],
-  ["Places","Name a place","never going","bucket list"],
-  ["Jobs","Name a job","easy","brutal"],
-  ["Things you own","Name something you could buy","cheap","expensive"],
-  ["Heroes & villains","Name a hero or villain","pure villain","pure hero"],
-  ["Sports","Name a sport","boring to watch","thrilling"],
-  ["Weather","Name a kind of weather","awful","perfect"],
-  ["Hobbies","Name a hobby","lazy","intense"],
-  ["Cities","Name a city","sleepy town","huge metropolis"],
-  ["Temperature","Name something","freezing","scorching"],
-  ["Drinks","Name a drink","relaxing","wired"],
-  ["Seattle","Name something in Seattle","tourist trap","local favorite"],
-  ["Music","Name a type of music","calm","hype"]],
- "Personality":[
-  ["Optimist vs pessimist",P,"professional pessimist","eternal optimist"],
-  ["Social vs hermit",P,"hermit crab","social butterfly"],
-  ["Drama vs chill",P,"chill master","drama queen"],
-  ["Bookworm vs gym rat",P,"gym rat","bookworm"],
-  ["Ideas vs action",P,"action junkie","idea machine"],
-  ["Night owl vs early bird",P,"early bird","night owl"],
-  ["Overthinker vs wing-it",P,"wing-it wizard","overthinker"],
-  ["Party vs wallflower",P,"wallflower","life of the party"],
-  ["Perfectionist vs good enough",P,"good-enough guru","perfectionist"],
-  ["Daydreamer vs taskmaster",P,"taskmaster","daydreamer"]],
- "Everyday things":[
-  ["Kitchen therapist","Name a kitchen appliance","terrible therapist","great therapist"],
-  ["Bar fight fonts","Name a font","loses the bar fight","wins the bar fight"],
-  ["Car brand friends","Name a car brand","flakes on plans","loyal best friend"],
-  ["Dog breed CEO","Name a dog breed","embezzles funds","great CEO"],
-  ["Color substitute","Name a color","lets you watch movies all class","strict substitute teacher"],
-  ["Fruit emergency contact","Name a fruit","forgets to pick you up","good emergency contact"]],
- "Oddly specific":[
-  ["Bush jump-scare","Name something to yell while jumping out of a bush","bad thing to yell","good thing to yell"],
-  ["Ring hiding spot","Name a place to hide a diamond ring","bad spot","good spot"],
-  ["After you trip","Name something to say right after tripping in public","bad thing to say","good thing to say"],
-  ["Joust gear","Name an item to bring to a medieval joust","bad item","good item"],
-  ["Late excuse","Name an excuse for being 20 minutes late","bad excuse","good excuse"],
-  ["Elevator whisper","Name something to whisper to a stranger in an elevator","bad whisper","good whisper"]],
- "Absurd":[
-  ["Babysitting shapes","Name a shape","do not babysit","great babysitter"],
-  ["Court hats","Name a hat to wear to a court hearing","bad hat","good hat"],
-  ["Day of the week sounds","Name a sound","feels like a Tuesday","feels like a Saturday"],
-  ["Pillow fight","Name a weapon for a pillow fight","bad weapon","good weapon"],
-  ["Animal DJs","Name an animal","clears the dance floor","great DJ"],
-  ["Trivia night","Name a historical figure","ruins trivia night","great for your team"]],
- "Unhinged: social":[
-  ["Dentist whisper","Name something to whisper to your dentist mid-procedure","bad thing to whisper","good thing to whisper"],
-  ["Ruined haircut","Name something to say when the barber asks how it looks","bad thing to say","good thing to say"],
-  ["Security tackle","Name something to yell right before security tackles you","bad thing to yell","good thing to yell"],
-  ["Chili's breakup","Name a way to break up with someone at Chili's","bad way","good way"],
-  ["Bank escape","Name something to scream while running out of a bank","bad thing to scream","good thing to scream"]],
- "Unhinged: chaos":[
-  ["1v1 household","Name a household object","you get beaten to death with it","you win the 1v1"],
-  ["Cologne liquids","Name a liquid","bad cologne","good cologne"],
-  ["Animal crimes","Name an animal","commits tax fraud","pays child support"],
-  ["Public snacks","Name a food","illegal to eat in public","upstanding citizen"],
-  ["Knife fight","Name an item to bring to a knife fight (no knives)","bad item","good item"],
-  ["Pokemon office job","Name a Pokemon","fired on day one","survives a 9 to 5"]],
- "Unhinged: wild":[
-  ["Last words","Name some last words","bad last words","good last words"],
-  ["Cartoon prisoners","Name a cartoon character","snitches to the police","definitely been to prison"],
-  ["Fake your death","Name a place to fake your own death","bad place","good place"],
-  ["Police chase song","Name a song to play during a police chase","bad song","good song"],
-  ["Special skills","Name a skill for your resume","bad skill","good skill"],
-  ["Bug drivers","Name a bug","crashes the car immediately","trusted to drive"]]
-};
+const PACKS=WL_PACKS;
 const ALL=Object.values(PACKS).flat();
 const CUSTOM='Your own scale',RPACK='Random from selected packs';
 const KEY='kj-wavelength-settings',ME='kj-wavelength-me',XK='kev-wavelength';
