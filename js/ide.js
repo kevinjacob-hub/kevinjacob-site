@@ -37,6 +37,8 @@ $('#files').addEventListener('click',e=>{if(e.target.closest('button'))side(fals
 // opening a section from the terminal while the window is minimized or closed brings it back
 ['#iin'].forEach(s=>$(s).addEventListener('focus',()=>{if(state!=='open')open()}));
 addEventListener('resize',place);
+// lets js/resize.js move the window while resizing it from the left or top edge
+window.__ide={pos:()=>moved,move:(x,y)=>{moved=[x,y];place()}};
 // nothing should ever scroll the desktop itself (a stray scrollIntoView would push the window out of place)
 const intro=$('#intro');intro.addEventListener('scroll',()=>{if(intro.scrollTop)intro.scrollTop=0});
 })();
