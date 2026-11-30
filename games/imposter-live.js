@@ -3,6 +3,7 @@
 import{backend,createRoom,joinRoom,closeRoom,leaveRoom,normCode,timeout}from'./net.js';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const N=x=>Number(x)||0;
 const rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const TOPICS=Object.fromEntries(Object.entries(IMP_T).map(([k,v])=>[k,v.split(',')]));
@@ -96,7 +97,7 @@ function renderVote(){
 }
 
 const resultHtml=(r,mine)=>'<h2>result</h2><p>The word was <b class="a">'+esc(r.word)+'</b>.</p><p>'+(r.imps.length>1?'Imposters':'Imposter')+': <b class="a">'+esc(r.imps.join(', '))+'</b>'+(r.diff?'<br><span class="d">they were given “'+esc(r.diff)+'” instead.</span>':'<br><span class="d">they were given no word.</span>')+'</p>'+
- (r.tally&&r.tally.length?'<p>Most votes: <b class="a">'+esc(r.top.join(', ')||'nobody')+'</b> '+(r.top.length?(r.caught?'— caught an imposter!':'— not an imposter.'):'')+'</p><ul class="log">'+r.tally.map(t=>'<li>'+esc(t.n)+' <span class="d">'+t.c+' vote'+(t.c>1?'s':'')+'</span></li>').join('')+'</ul>':'<p class="d">nobody voted.</p>')+(mine?'<p class="d">Waiting for the host to start the next round.</p>':'');
+ (r.tally&&r.tally.length?'<p>Most votes: <b class="a">'+esc(r.top.join(', ')||'nobody')+'</b> '+(r.top.length?(r.caught?'— caught an imposter!':'— not an imposter.'):'')+'</p><ul class="log">'+r.tally.map(t=>'<li>'+esc(t.n)+' <span class="d">'+N(t.c)+' vote'+(N(t.c)>1?'s':'')+'</span></li>').join('')+'</ul>':'<p class="d">nobody voted.</p>')+(mine?'<p class="d">Waiting for the host to start the next round.</p>':'');
 
 /* ================= HOST ================= */
 function renderSetup(){

@@ -34,7 +34,7 @@ function numCard(el,num){
  const hide='<div class="h">hold to reveal</div><div class="h">keep it hidden from everyone</div>';
  el.innerHTML='<div class="card" tabindex="0" role="button" aria-label="Hold to reveal your secret number">'+hide+'</div>';
  const c=el.firstChild;
- const on=()=>{c.classList.add('on');c.innerHTML='<div class="h">your secret number</div><div class="n">'+num+'</div><div class="h">give a clue that fits this spot on the scale.</div>'};
+ const on=()=>{c.classList.add('on');c.innerHTML='<div class="h">your secret number</div><div class="n">'+(Number(num)||0)+'</div><div class="h">give a clue that fits this spot on the scale.</div>'};
  const off=()=>{c.classList.remove('on');c.innerHTML=hide};
  c.addEventListener('pointerdown',e=>{e.preventDefault();on()});
  ['pointerup','pointerleave','pointercancel'].forEach(t=>c.addEventListener(t,off));

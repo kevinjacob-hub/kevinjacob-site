@@ -4,6 +4,7 @@ import{run,$,esc,rnd,pick,shuffle,ls,setView,holdCard}from'./roomkit.js';
 import{top,timeout}from'./net.js';
 const PACKS=WL_PACKS,CUSTOM='Your own scale',RPACK='Random from selected packs',SETKEY='kj-wavelength-live-settings',PTS=[3,2,1];
 const S=Object.assign({rounds:6,packs:['Classic'],topic:RPACK,lo:'',hi:'',pr:''},ls.get(SETKEY)||{});
+const N=x=>Number(x)||0;
 const pos=n=>((n-1)/9*100)+'%';
 function scale(sp,marks){
  let h='<div class="sbar" aria-hidden="true">';
@@ -12,7 +13,7 @@ function scale(sp,marks){
  return'<div class="spec"><div class="pr">'+esc(sp.prompt)+'</div>'+h+'</div><div class="ends"><span class="u">1 &middot; '+esc(sp.lo)+'</span><span class="a">10 &middot; '+esc(sp.hi)+'</span></div></div>';
 }
 const board=sc=>Object.values(sc).map(x=>({n:x.n,s:x.s})).sort((a,b)=>b.s-a.s);
-const boardHtml=(b,final)=>'<h2>'+(final?'final scores':'scoreboard')+'</h2>'+(b||[]).map((x,i)=>'<div class="row"><span>'+(final&&i===0?'★ ':'')+esc(x.n)+'</span><b class="a">'+x.s+'</b></div>').join('');
+const boardHtml=(b,final)=>'<h2>'+(final?'final scores':'scoreboard')+'</h2>'+(b||[]).map((x,i)=>'<div class="row"><span>'+(final&&i===0?'★ ':'')+esc(x.n)+'</span><b class="a">'+N(x.s)+'</b></div>').join('');
 const validG=v=>{const n=parseInt(v,10);return n>=1&&n<=10&&String(n)===String(v).trim()?n:0};
 
 /* ---------- host engine ---------- */
@@ -64,7 +65,7 @@ async function finish(H){
   catch(e){console.warn('could not save to the hall of fame',e)}
  }
 }
-const accHtml=p=>p.sr?'<p class="ctr">Team accuracy: <b class="a">'+p.pct+'%</b> <span class="d">('+p.pts+' of '+p.max+' guess points, '+p.sr+' round'+(p.sr===1?'':'s')+')'+(p.sr>=3?' · saved to the hall of fame':'')+'</span></p>':'';
+const accHtml=p=>p.sr?'<p class="ctr">Team accuracy: <b class="a">'+N(p.pct)+'%</b> <span class="d">('+N(p.pts)+' of '+N(p.max)+' guess points, '+N(p.sr)+' round'+(p.sr===1?'':'s')+')'+(p.sr>=3?' · saved to the hall of fame':'')+'</span></p>':'';
 async function loadFame(){
  const el=$('#lb');if(!el)return;
  try{
@@ -147,9 +148,9 @@ run({
    const r=H.REVEAL;
    setView(el,'rev'+r.round,'<h1 class="ctr" id="hrt"></h1><p class="ctr" id="hrs"></p><div id="hsc"></div><div id="hrows"></div><div id="hb"></div><p><button class="btn big" data-act="next" id="nx"></button></p>');
    $('#hrt').textContent='round '+r.round+' of '+r.rounds;
-   $('#hrs').innerHTML='<b class="u">'+esc(r.giver)+'</b> said “'+esc(r.clue||'')+'”. The number was <b class="a">'+r.target+'</b>.';
+   $('#hrs').innerHTML='<b class="u">'+esc(r.giver)+'</b> said “'+esc(r.clue||'')+'”. The number was <b class="a">'+N(r.target)+'</b>.';
    $('#hsc').innerHTML=scale(r.spec,[{c:'t',v:r.target,l:'target '+r.target}].concat(r.avg!=null?[{c:'g',v:Math.round(r.avg),l:'avg '+r.avg.toFixed(1),top:Math.round(r.avg)===r.target}]:[]));
-   $('#hrows').innerHTML='<ul class="log">'+r.rows.map(x=>'<li>'+esc(x.n)+': '+x.g+' <span class="a">+'+x.p+'</span></li>').join('')+'<li>'+esc(r.giver)+' (clue-giver) <span class="a">+'+r.gpts+'</span></li></ul>';
+   $('#hrows').innerHTML='<ul class="log">'+r.rows.map(x=>'<li>'+esc(x.n)+': '+N(x.g)+' <span class="a">+'+N(x.p)+'</span></li>').join('')+'<li>'+esc(r.giver)+' (clue-giver) <span class="a">+'+N(r.gpts)+'</span></li></ul>';
    $('#hb').innerHTML=boardHtml(r.board);
    $('#nx').textContent=r.last?'final scores ▶':'next round ▶';return;
   }
@@ -158,7 +159,7 @@ run({
   $('#gv').innerHTML='<span class="u">'+esc(pub.giverName||'')+'</span> is the clue-giver';
   $('#hsp').innerHTML=pub.spec?scale(pub.spec):'';
   const g=pub.phase==='guess';
-  $('#hclue').innerHTML=g?'<p>Clue: <b>'+esc(pub.clue||'')+'</b></p><p class="d">'+(pub.gn||0)+' guess'+(pub.gn===1?'':'es')+' in</p>':'<p class="d">waiting for '+esc(pub.giverName||'')+' to give a clue…</p>';
+  $('#hclue').innerHTML=g?'<p>Clue: <b>'+esc(pub.clue||'')+'</b></p><p class="d">'+N(pub.gn)+' guess'+(N(pub.gn)===1?'':'es')+' in</p>':'<p class="d">waiting for '+esc(pub.giverName||'')+' to give a clue…</p>';
   $('#rv2').hidden=!g;$('#skc').hidden=g;
   $('#hb').innerHTML=boardHtml(pub.board);
  },
@@ -178,9 +179,9 @@ run({
    const r=P.reveal,mine=r.rows.find(x=>x.u===me);
    setView(el,'rev'+r.round,'<h1 class="ctr" id="rt"></h1><p class="ctr" id="rs"></p><div id="sc"></div><div id="rw"></div><div id="b"></div><p class="d ctr">Waiting for the host to continue.</p>');
    $('#rt').textContent=me===pub.giverUid?'you scored +'+r.gpts:mine?(mine.p===3?'bullseye! +3':'+'+mine.p):'round over';
-   $('#rs').innerHTML='<b class="u">'+esc(r.giver)+'</b> said “'+esc(r.clue||'')+'”. The number was <b class="a">'+r.target+'</b>.';
+   $('#rs').innerHTML='<b class="u">'+esc(r.giver)+'</b> said “'+esc(r.clue||'')+'”. The number was <b class="a">'+N(r.target)+'</b>.';
    $('#sc').innerHTML=scale(r.spec,[{c:'t',v:r.target,l:'target '+r.target}].concat(mine?[{c:'g',v:mine.g,l:'you '+mine.g,top:mine.g===r.target}]:[]));
-   $('#rw').innerHTML='<ul class="log">'+r.rows.map(x=>'<li>'+esc(x.n)+': '+x.g+' <span class="a">+'+x.p+'</span></li>').join('')+'</ul>';
+   $('#rw').innerHTML='<ul class="log">'+r.rows.map(x=>'<li>'+esc(x.n)+': '+N(x.g)+' <span class="a">+'+N(x.p)+'</span></li>').join('')+'</ul>';
    $('#b').innerHTML=boardHtml(r.board);return;
   }
   const giver=pub.giverUid===me,phase=pub.phase;
@@ -188,7 +189,7 @@ run({
    setView(el,'g'+pub.round+phase+'|'+(P.secret?P.secret.n:''),'<p class="d ctr" id="rno"></p><h1 class="ctr">you’re the clue-giver</h1><div id="sp"></div><div id="wc"></div><div id="act"></div>');
    $('#rno').textContent='Round '+pub.round+' of '+pub.rounds;
    $('#sp').innerHTML=scale(pub.spec);
-   if(P.secret)holdCard($('#wc'),'<div class="h">your secret number</div><div class="n">'+P.secret.n+'</div><div class="h">give a clue that fits this spot on the scale.</div>','Hold to see your number');
+   if(P.secret)holdCard($('#wc'),'<div class="h">your secret number</div><div class="n">'+N(P.secret.n)+'</div><div class="h">give a clue that fits this spot on the scale.</div>','Hold to see your number');
    $('#act').innerHTML=phase==='clue'?'<p>Hold the card to see your number, then type a clue.</p><input type="text" id="clue" data-enter="clue" maxlength="70" autocomplete="off" placeholder="your clue" aria-label="Your clue"><p><button class="btn big" data-act="clue">send clue</button></p><p class="warn">Prefer to say it out loud? Leave it blank and send.</p>':'<p class="ctr">Clue sent: <b></b></p><p class="d ctr" id="gn"></p>';
    if(phase!=='clue')$('#act b').textContent=pub.clue||'';
    if(phase!=='clue')$('#gn').textContent=(pub.gn||0)+' guess'+(pub.gn===1?'':'es')+' in';

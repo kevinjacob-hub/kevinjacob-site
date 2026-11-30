@@ -6,8 +6,9 @@ const STUMP=3,SETKEY='kj-guess-live-settings';
 const S=Object.assign({limit:20,cat:'Anything'},ls.get(SETKEY)||{});
 const pts=(limit,q)=>Math.max(1,Math.round(5*(limit-q+1)/limit));
 const board=sc=>Object.values(sc).map(x=>({n:x.n,s:x.s})).sort((a,b)=>b.s-a.s);
-const boardHtml=(b,final)=>'<h2>'+(final?'final scores':'scoreboard')+'</h2>'+(b||[]).map((x,i)=>'<div class="row"><span>'+(final&&i===0?'★ ':'')+esc(x.n)+'</span><b class="a">'+x.s+'</b></div>').join('');
+const boardHtml=(b,final)=>'<h2>'+(final?'final scores':'scoreboard')+'</h2>'+(b||[]).map((x,i)=>'<div class="row"><span>'+(final&&i===0?'★ ':'')+esc(x.n)+'</span><b class="a">'+N(x.s)+'</b></div>').join('');
 const logHtml=l=>'<h2>questions so far</h2><ul class="log">'+((l||[]).slice().reverse().map(x=>'<li>'+esc(x.t)+' <span class="'+(x.k==='yes'||x.k==='correct'?'y':x.k==='no'?'n':'d')+'">'+esc(x.k)+'</span></li>').join('')||'<li class="d">none yet</li>')+'</ul>';
+const N=x=>Number(x)||0;
 const ANS={yes:'yes',no:'no',maybe:'sort of',right:'right',wrong:'wrong'};
 
 /* ---------- host engine ---------- */
@@ -108,14 +109,14 @@ run({
   if(st==='done'){
    const b=pub.board||[],top=b.length?b[0].s:0,w=b.filter(x=>x.s===top).map(x=>x.n);
    setView(el,'done','<h1 class="ctr">final scores<span class="a">_</span></h1><p class="ctr" id="hwin"></p><div id="hb"></div><p><button class="btn big" data-act="again">play again (new words)</button></p>');
-   $('#hwin').innerHTML=(w.length>1?'tie between ':'winner: ')+'<b class="a">'+esc(w.join(', '))+'</b> with '+top+' points';
+   $('#hwin').innerHTML=(w.length>1?'tie between ':'winner: ')+'<b class="a">'+esc(w.join(', '))+'</b> with '+N(top)+' points';
    $('#hb').innerHTML=boardHtml(b,true);return;
   }
   if(st==='revealed'&&H.REVEAL){
    const r=H.REVEAL;
    setView(el,'rev'+r.round,'<h1 class="ctr" id="hrt"></h1><p class="ctr" id="hrs"></p><p class="ctr">The word was <b class="a" id="hrw"></b>.</p><div id="hb"></div><p><button class="btn big" data-act="next" id="nx"></button></p>');
    $('#hrt').textContent=r.stumped?'stumped!':'got it!';
-   $('#hrs').innerHTML=r.stumped?'Nobody guessed it in '+r.limit+' questions. <b class="a">'+esc(r.owner)+'</b> gets <b class="a">+'+r.pts+'</b>.':'<b class="a">'+esc(r.guesser)+'</b> guessed '+esc(r.owner)+'’s word in '+r.q+' question'+(r.q>1?'s':'')+' and gets <b class="a">+'+r.pts+'</b>.';
+   $('#hrs').innerHTML=r.stumped?'Nobody guessed it in '+N(r.limit)+' questions. <b class="a">'+esc(r.owner)+'</b> gets <b class="a">+'+N(r.pts)+'</b>.':'<b class="a">'+esc(r.guesser)+'</b> guessed '+esc(r.owner)+'’s word in '+N(r.q)+' question'+(r.q>1?'s':'')+' and gets <b class="a">+'+N(r.pts)+'</b>.';
    $('#hrw').textContent=r.word;$('#hb').innerHTML=boardHtml(r.board);
    $('#nx').textContent=r.last?'final scores ▶':'next word ▶';
    return;
@@ -124,7 +125,7 @@ run({
   $('#rno').textContent='word '+(pub.round||1)+' of '+(pub.rounds||'?');
   $('#own').textContent=(pub.ownerName||'')+'’s word';
   $('#pcat').textContent=pub.cat||'';
-  $('#qno').textContent='question '+((pub.q||0)+1)+' of '+(pub.limit||'?');
+  $('#qno').textContent='question '+(N(pub.q)+1)+' of '+(pub.limit||'?');
   const pq=pub.pq;
   $('#turn').innerHTML=pq?'<p><b class="u">'+esc(pq.n)+'</b> '+(pq.k==='g'?'guesses':'asks')+': <b>'+esc(pq.t)+'</b></p><p class="d">waiting for '+esc(pub.ownerName)+' to answer…</p>':'<p><b class="u">'+esc(pub.askerName||'')+'</b> is up. Ask a question or make a guess on your phone.</p>';
   $('#hlog').innerHTML=logHtml(pub.log)+boardHtml(pub.board);
@@ -150,12 +151,12 @@ run({
    const r=P.reveal;
    setView(el,'rev'+r.round,'<h1 class="ctr" id="rt"></h1><p class="ctr" id="rs"></p><p class="ctr">The word was <b class="a" id="rw"></b>.</p><div id="b"></div><p class="d ctr">Waiting for the host to continue.</p>');
    $('#rt').textContent=r.stumped?'stumped!':'got it!';
-   $('#rs').innerHTML=r.stumped?'Nobody guessed '+esc(r.owner)+'’s word. They get <b class="a">+'+r.pts+'</b>.':'<b class="a">'+esc(r.guesser)+'</b> got '+esc(r.owner)+'’s word in '+r.q+' and gets <b class="a">+'+r.pts+'</b>.';
+   $('#rs').innerHTML=r.stumped?'Nobody guessed '+esc(r.owner)+'’s word. They get <b class="a">+'+N(r.pts)+'</b>.':'<b class="a">'+esc(r.guesser)+'</b> got '+esc(r.owner)+'’s word in '+N(r.q)+' and gets <b class="a">+'+N(r.pts)+'</b>.';
    $('#rw').textContent=r.word;$('#b').innerHTML=boardHtml(r.board);return;
   }
   // playing
   const owner=pub.ownerUid===me,asker=pub.askerUid===me,pq=pub.pq,t=pub.turn;
-  const head='<p class="d ctr">word '+esc(pub.round)+' of '+esc(pub.rounds)+' · <span class="pill">'+esc(pub.cat)+'</span> <span class="pill">question '+((pub.q||0)+1)+' of '+esc(pub.limit)+'</span></p>';
+  const head='<p class="d ctr">word '+esc(pub.round)+' of '+esc(pub.rounds)+' · <span class="pill">'+esc(pub.cat)+'</span> <span class="pill">question '+(N(pub.q)+1)+' of '+esc(pub.limit)+'</span></p>';
   if(owner){
    setView(el,'own'+pub.round+'|'+(P.input||''),head+'<h1 class="ctr">your word</h1><div id="wc"></div><div id="act" class="ctr"></div><div id="lg"></div>');
    holdCard($('#wc'),'<div class="h">your word</div><div class="w">'+esc(P.input||'?')+'</div><div class="h">answer the questions truthfully.</div>','Hold to see your word');
