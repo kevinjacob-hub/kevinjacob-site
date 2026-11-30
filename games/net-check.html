@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Game server check | Kevin Jacob</title>
+<link rel="stylesheet" href="games.css">
+<script>try{var s=localStorage.getItem('kj-theme');if(s)document.documentElement.dataset.theme=s}catch(e){}</script></head><body>
+<div class="wrap">
+ <div class="bar"><a href="../">&larr; kevinjacob</a><a href="./">games</a><span class="sp">server check</span></div>
+ <h1>server check<span class="a">_</span></h1>
+ <p class="d">Tests that the database and its security rules work: three fake players (a host, a joined player and an outsider) try things they should and shouldn&rsquo;t be allowed to do. Everything it creates is deleted afterward.</p>
+ <p><button class="btn big" id="run">run the check</button></p>
+ <p id="sum" class="ctr" style="font-size:20px"></p>
+ <ul class="list" id="res"></ul>
+</div>
+<script type="module">
+import CONFIG from './firebase-config.js';
+const V='10.14.1',CDN='https://www.gstatic.com/firebasejs/'+V+'/';
+const $=s=>document.querySelector(s);
+const row=(ok,t,note)=>{const li=document.createElement('li');li.innerHTML=(ok?'<span class="u">✓</span> ':'<b class="a">✗</b> ')+t+(note?' <span class="d">'+note+'</span>':'');$('#res').append(li);return ok};
+$('#run').onclick=async()=>{
+ $('#res').innerHTML='';$('#sum').textContent='running...';$('#run').disabled=true;
+ let pass=0,fail=0;const count=ok=>ok?pass++:fail++;
+ try{
+  const[A,Au,D]=await Promise.all([import(CDN+'firebase-app.js'),import(CDN+'firebase-auth.js'),import(CDN+'firebase-database.js')]);
+  const mk=async n=>{const app=A.initializeApp(CONFIG,n+Math.random());const auth=Au.initializeAuth(app,{persistence:Au.inMemoryPersistence});await Au.signInAnonymously(auth);return{uid:auth.currentUser.uid,db:D.getDatabase(app)}};
+  let H,B,C;
+  try{[H,B,C]=await Promise.all([mk('h'),mk('b'),mk('c')])}catch(e){row(false,'anonymous sign-in failed','Enable it in Firebase: Authentication, Sign-in method, Anonymous. ('+(e.code||e.message)+')');throw e}
+  row(true,'signed in three anonymous users');
+  const L='ABCDEFGHJKLMNPQRSTUVWXYZ',code='Z'+Array.from({length:3},()=>L[Math.floor(Math.random()*24)]).join(''),R=(u,p)=>D.ref(u.db,'rooms/'+code+(p?'/'+p:''));
+  const yes=async(t,f)=>{try{await f();count(row(true,t))}catch(e){count(row(false,t,'(unexpected: '+(e.code||e.message)+')'))}};
+  const no=async(t,f)=>{try{await f();count(row(false,t,'(was allowed, but should be blocked)'))}catch(e){count(row(true,t))}};
+  await yes('host creates a room',()=>D.set(R(H,'host'),H.uid));
+  await no('another user cannot take over the room',()=>D.set(R(B,'host'),B.uid));
+  await yes('host fills in the room',()=>D.update(R(H),{game:'check',status:'lobby',settings:{x:1},created:D.serverTimestamp(),public:{round:0}}));
+  await no('outsider cannot read the player list',()=>D.get(R(C,'players')));
+  await no('outsider cannot change the game status',()=>D.set(R(C,'status'),'playing'));
+  await yes('player joins',()=>D.set(R(B,'players/'+B.uid),{name:'Bee',on:true}));
+  await no('cannot join a room that does not exist',()=>D.set(D.ref(B.db,'rooms/QQQQ/players/'+B.uid),{name:'Bee',on:true}));
+  await yes('player can read the player list',()=>D.get(R(B,'players')));
+  await yes('player can read the game status',()=>D.get(R(B,'status')));
+  await no('player cannot change the game status',()=>D.set(R(B,'status'),'revealed'));
+  await no('player cannot change public game info',()=>D.set(R(B,'public'),{round:99}));
+  await no('player cannot add someone else as a player',()=>D.set(R(B,'players/'+H.uid),{name:'fake',on:true}));
+  await no('player cannot add unknown fields to themselves',()=>D.update(R(B,'players/'+B.uid),{extra:1}));
+  await no('player cannot use a name over 20 characters',()=>D.update(R(B,'players/'+B.uid),{name:'x'.repeat(30)}));
+  await yes('host deals secret cards',()=>D.update(R(H),{['secret/'+H.uid]:{w:'dog'},['secret/'+B.uid]:{w:'cat'}}));
+  await yes('player reads their own card',async()=>{const s=await D.get(R(B,'secret/'+B.uid));if(s.val()?.w!=='cat')throw new Error('wrong card')});
+  await no('player cannot read the host’s card',()=>D.get(R(B,'secret/'+H.uid)));
+  await no('player cannot read all cards',()=>D.get(R(B,'secret')));
+  await no('outsider cannot read a player’s card',()=>D.get(R(C,'secret/'+B.uid)));
+  await yes('host can read a player’s card',()=>D.get(R(H,'secret/'+B.uid)));
+  await yes('player submits their own input',()=>D.set(R(B,'inputs/'+B.uid),'hello'));
+  await yes('player submits a vote',()=>D.set(R(B,'votes/'+B.uid),H.uid));
+  await no('player cannot write another player’s input',()=>D.set(R(B,'inputs/'+H.uid),'hacked'));
+  await no('player cannot read everyone’s inputs',()=>D.get(R(B,'inputs')));
+  await yes('host can read everyone’s inputs',async()=>{const s=await D.get(R(H,'inputs'));if(s.val()?.[B.uid]!=='hello')throw new Error('missing input')});
+  await yes('host can read everyone’s votes',()=>D.get(R(H,'votes')));
+  await no('outsider cannot submit an input',()=>D.set(R(C,'inputs/'+C.uid),'hi'));
+  await no('player cannot delete the room',()=>D.remove(R(B)));
+  await yes('host deletes the room',()=>D.remove(R(H)));
+  await yes('room is gone afterward',async()=>{const s=await D.get(R(H));if(s.exists())throw new Error('still there')});
+ }catch(e){fail++;row(false,'check stopped early',e.message||String(e))}
+ $('#sum').innerHTML=fail?'<b class="a">'+fail+' failed</b>, '+pass+' passed':'<span class="u">all '+pass+' checks passed</span>';
+ $('#run').disabled=false;
+};
+</script>
+</body></html>

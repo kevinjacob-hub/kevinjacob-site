@@ -24,3 +24,9 @@ Any static host works (GitHub Pages, Cloudflare Pages, Netlify). Publish the rep
 `games/guess.html` is Guess the Thing: players secretly type words on one shared device (pass the phone), then the group asks yes/no questions to guess each word. Categories are in `games/guess.js` (`CATS`).
 
 Terminal completion lives in `js/terminal.js` (`wire`, `cands`, `ARGP`). Add a command to `CMD` and it completes automatically. Commands that take arguments (`cd`, `theme`, `fly`) get their argument lists from `ARGP`.
+
+## Multiplayer (Firebase)
+
+Live games use Firebase Realtime Database with anonymous sign-in (free Spark plan). Config is in `games/firebase-config.js`, the shared layer is `games/net.js`, and the security rules are `database.rules.json`. Paste the rules into Firebase console > Realtime Database > Rules and publish. Then open `games/net-check.html` and run the check: it tests the rules with three fake players and should report all checks passed.
+
+Offline versions of the games (no database) are the `*-offline.html` pages.

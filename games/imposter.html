@@ -2,70 +2,95 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Guess the Imposter | Kevin Jacob</title>
-<meta name="description" content="A pass-the-phone party game. Pick the players, imposters and topic, then everyone scans a QR code to get their secret card.">
+<meta name="description" content="A party game for everyone's phones. One QR code to join, a secret card for each player, then vote out the imposter.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap">
 <link rel="stylesheet" href="games.css">
 <script>try{var s=localStorage.getItem('kj-theme');if(s)document.documentElement.dataset.theme=s}catch(e){}</script></head><body>
 <div class="wrap">
  <div class="bar"><a href="../">&larr; kevinjacob</a><a href="./">games</a><span class="sp">imposter</span><button id="thm" class="tb" aria-label="Change theme">theme</button></div>
+ <p class="a" id="err" role="alert" hidden></p>
 
- <main id="host" hidden>
-  <section id="setup">
-   <h1>guess the imposter<span class="a">_</span></h1>
-   <p class="d">Everyone gets the same secret word, except the imposters. Give one clue each, then vote out the imposter.</p>
+ <section id="home">
+  <h1>guess the imposter<span class="a">_</span></h1>
+  <p class="d">Everyone gets the same secret word, except the imposters. Give one clue each, then vote out the imposter. One person hosts, and everyone else joins on their own phone.</p>
+  <p><button class="btn big" id="bhost">host a game</button></p>
+  <p><button class="btn big" id="bjoin" style="background:var(--panel);color:var(--fg);border-color:var(--line)">join a game</button></p>
+  <p class="warn">No internet? <a href="imposter-offline.html">Play the offline version</a> (one QR code per player).</p>
+ </section>
 
-   <h2>players</h2>
-   <div class="row"><span>how many people</span><span class="step"><button id="nm" aria-label="Fewer players">&minus;</button><b id="nv">5</b><button id="np" aria-label="More players">+</button></span></div>
-   <h2>imposters</h2>
-   <div class="row"><span>how many <small class="d" id="khint"></small></span><span class="step"><button id="km" aria-label="Fewer imposters">&minus;</button><b id="kv">1</b><button id="kp" aria-label="More imposters">+</button></span></div>
-   <div class="seg" id="mode">
-    <button data-m="diff" aria-pressed="true">a different word<small>imposters get a similar topic word, and don&rsquo;t know it</small></button>
-    <button data-m="blank" aria-pressed="false">no word<small>imposters know they&rsquo;re the imposter</small></button>
-   </div>
+ <section id="pjoin" hidden>
+  <h1>join a game<span class="a">_</span></h1>
+  <h2>room code</h2>
+  <input type="text" id="jc" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code" style="font-size:24px;letter-spacing:.3em;text-transform:uppercase">
+  <h2>your name</h2>
+  <input type="text" id="jn" maxlength="20" placeholder="Your name" autocomplete="off" aria-label="Your name">
+  <p></p>
+  <button class="btn big" id="jgo">join</button>
+  <p class="ctr"><button id="jback">&larr; back</button></p>
+ </section>
 
-   <h2>topic</h2>
-   <div class="topics" id="topics"></div>
-   <div id="customwrap" hidden><textarea id="custom" rows="3" placeholder="pizza, sushi, tacos, ramen"></textarea><div class="warn">separate words with commas</div></div>
+ <section id="hsetup" hidden>
+  <h1>set up the game<span class="a">_</span></h1>
+  <h2>imposters</h2>
+  <div class="row"><span>how many <small class="d" id="khint">(fewer if the room is small)</small></span><span class="step"><button id="km" aria-label="Fewer imposters">&minus;</button><b id="kv">1</b><button id="kp" aria-label="More imposters">+</button></span></div>
+  <div class="seg" id="mode">
+   <button data-m="diff" aria-pressed="true">a different word<small>imposters get a similar word and don&rsquo;t know it</small></button>
+   <button data-m="blank" aria-pressed="false">no word<small>imposters know they&rsquo;re the imposter</small></button>
+  </div>
+  <h2>topic</h2>
+  <div class="topics" id="topics"></div>
+  <div id="customwrap" hidden><textarea id="custom" rows="3" placeholder="pizza, sushi, tacos, ramen"></textarea><div class="warn">separate words with commas</div></div>
+  <p class="a" id="serr" hidden></p>
+  <p></p>
+  <button class="btn big" id="create">create room</button>
+  <p class="ctr"><button id="sback">&larr; back</button></p>
+ </section>
 
-   <p class="a" id="err" hidden></p>
-   <p></p>
-   <button class="btn big" id="go">generate QR codes &#9654;</button>
-  </section>
+ <section id="hlobby" hidden>
+  <h1 class="ctr">join with your phone<span class="a">_</span></h1>
+  <div class="qrbox" id="qr"></div>
+  <p class="ctr">or go to this page and enter the code</p>
+  <p class="ctr" style="font-size:clamp(40px,14vw,64px);letter-spacing:.2em;color:var(--acc);font-weight:700;margin:0" id="rcode"></p>
+  <p class="ctr"><button id="copy">copy link</button></p>
+  <h2>players</h2>
+  <ul class="list" id="plist"></ul>
+  <div id="hpwrap">
+   <p class="d">Playing too? Join on this device:</p>
+   <div class="nm"><input type="text" id="hn" maxlength="20" placeholder="Your name" autocomplete="off" aria-label="Your name"><button id="hjoin">join</button></div>
+  </div>
+  <p></p>
+  <button class="btn big" id="start" disabled>start the round</button>
+  <p class="warn ctr" id="need">need at least 3 players</p>
+  <p class="ctr"><button id="hset">settings</button> <button id="close1">close room</button></p>
+ </section>
 
-  <section id="pass" hidden>
-   <h1 class="ctr" id="pnum">Player 1</h1>
-   <div class="dots" id="dots"></div>
-   <div id="qrwrap">
-    <p class="ctr d">Player, point your phone camera at this code. Only you should see your card.</p>
-    <div class="qrbox" id="qr"></div>
-    <p class="ctr"><button id="here">no phone? show it on this screen</button> <button id="copy">copy link</button></p>
-   </div>
-   <div id="herewrap" hidden>
-    <p class="ctr d">Hand this device to the player. Hold the card to read it, then pass it back.</p>
-    <div id="herecard"></div>
-    <p class="ctr"><button id="backqr">&larr; back to the QR code</button></p>
-   </div>
-   <p class="ctr"><button id="prev">&#9664; back</button> <button class="btn" id="next" style="border-color:var(--acc);color:var(--acc)">Next player &#9654;</button></p>
-  </section>
+ <section id="hplay" hidden>
+  <h1 class="ctr" id="hround">Round 1</h1>
+  <p class="ctr"><span class="pill">room <b id="hcode"></b></span></p>
+  <p class="ctr"><b class="u" id="hfirst"></b> gives the first clue.</p>
+  <div class="row"><span>cards seen</span><b class="a" id="hseen">0 / 0</b></div>
+  <div class="row"><span>votes in</span><b class="a" id="hvotes">0 / 0</b></div>
+  <div id="hres" hidden></div>
+  <p></p>
+  <button class="btn big" id="hreveal">reveal the imposters</button>
+  <button class="btn big" id="hnext" hidden>next round</button>
+  <p class="ctr"><button id="hset2">settings</button> <button id="close2">close room</button></p>
+ </section>
 
-  <section id="done" hidden>
-   <h1>cards dealt<span class="a">_</span></h1>
-   <p><b class="u" id="first"></b> gives the first clue, then it goes around the circle.</p>
-   <ul class="list"><li>say one clue about your word. Don&rsquo;t say the word itself.</li><li>imposters: listen, and blend in.</li><li>after a round or two, everyone votes for who they think the imposter is.</li></ul>
-   <p><button class="btn big" id="revbtn">reveal the imposters</button></p>
-   <div id="reveal" hidden></div>
-   <p class="ctr"><button id="again">new round (same settings)</button> <button id="change">change settings</button></p>
-  </section>
- </main>
-
- <main id="me" hidden>
-  <h1 id="who">Player</h1>
-  <p class="d">Hold the card to see your secret. Let go to hide it, and don&rsquo;t show anyone.</p>
-  <div id="mecard"></div>
-  <p class="warn">This card lives only on your phone. Close this tab when the round is over.</p>
-  <p class="warn"><a href="#" id="hostlink">host a game instead</a></p>
- </main>
+ <section id="pview" hidden>
+  <h1 id="phead" class="ctr"></h1>
+  <div id="pwait" class="ctr d"></div>
+  <div id="pcard" hidden></div>
+  <div id="pvote" hidden>
+   <h2>who&rsquo;s the imposter?</h2>
+   <div class="topics" id="pvlist"></div>
+   <p class="warn" id="pvnote"></p>
+  </div>
+  <div id="pres" hidden></div>
+  <p class="warn ctr"><button id="pleave">leave the room</button></p>
+ </section>
 </div>
-<script src="qr.js"></script><script src="imposter.js"></script>
+<script src="topics.js"></script><script src="qr.js"></script>
+<script type="module" src="imposter-live.js"></script>
 <script src="theme.js"></script>
 </body></html>
