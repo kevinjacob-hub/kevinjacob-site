@@ -69,12 +69,41 @@ CMD.instagram=()=>sayLink('@Kevin_nose_all',INSTAGRAM);
 // ---- faith commands ----
 let verseBag=[];
 CMD.verse=()=>{if(!verseBag.length)verseBag=VERSES.map((_,i)=>i).sort(()=>Math.random()-.5);const v=VERSES[verseBag.pop()];if(v.t){say('“'+v.t+'”');say('— '+v.r+' (KJV)','d')}else say(v.r+' (whole chapter)');if(v.n)say(v.n,'d')};
-CMD.pray=()=>{say('praying for you. if there’s something specific on your heart, tell me and I’ll pray for it too.');sayLink('send a prayer request','mailto:'+EMAIL+'?subject='+encodeURIComponent('Prayer request'))};
+// Prayer requests and church replies are sent through the same form service as the Kevin's Korner RSVP (KK.endpoint).
+// The next line the visitor types is taken as the answer, with its original capitalisation (ask).
+let ask=null;
+const send=async(subject,fields)=>{
+ if(!KK.endpoint)return false;
+ const body={_subject:subject,_template:'table',_captcha:'false',_honey:'',...fields};
+ if(/@/.test(fields.contact||''))body.email=fields.contact; // lets you hit reply
+ const res=await fetch(KK.endpoint,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(body)});
+ if(!res.ok)return false;
+ let j=null;try{j=await res.json()}catch(_){}
+ return !(j&&(j.success===false||j.success==='false'))};
+const sendOrDraft=async(subject,fields,okMsg)=>{
+ say('sending…','d');
+ let ok=false;try{ok=await send(subject,fields)}catch(_){}
+ if(ok)return say(okMsg);
+ say('couldn’t send that from here, so nothing has been sent yet. you can email it instead:','d');
+ sayLink('open an email draft','mailto:'+EMAIL+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(Object.entries(fields).map(([k,v])=>k+': '+v).join('\n')))};
+const askContact=(subject,fields,okMsg)=>{say('add your name or how I can reach you (optional, press enter to skip):','d');
+ ask=v=>{const c=v.trim().slice(0,120);if(c.toLowerCase()==='cancel'){say('cancelled. nothing was sent.','d');return}sendOrDraft(subject,{...fields,contact:c||'(none given)'},okMsg)}};
+CMD.pray=(a,raw)=>{
+ const go=t=>{t=(t||'').trim().slice(0,1500);if(!t){say('nothing sent.','d');return}askContact('Prayer request',{request:t,sent:new Date().toString()},'sent. I’ll pray for you. 🙏')};
+ say('praying for you. if there’s something on your heart, tell me and I’ll pray for it too.');
+ if(raw)return go(raw);
+ say('type your prayer request and press enter. it goes to me by email, and nothing is posted on the site. (type cancel to stop)','d');
+ ask=v=>{if(v.trim().toLowerCase()==='cancel'){say('cancelled. nothing was sent.','d');return}go(v)}};
+CMD.going=()=>{say('love it. tell me your name so I can save you a seat:','d');
+ ask=v=>{const n=v.trim().slice(0,60);if(!n||n.toLowerCase()==='cancel'){say('cancelled. nothing was sent.','d');return}
+  say('and how can I reach you? (phone or email, optional, press enter to skip)','d');
+  ask=w=>{const c=w.trim().slice(0,120);if(c.toLowerCase()==='cancel'){say('cancelled. nothing was sent.','d');return}
+   sendOrDraft('Joining you at church this Sunday',{name:n,contact:c||'(none given)',sent:new Date().toString()},'sent. Kevin will send you the details. see you Sunday!')}}};
 CMD.church=()=>{const c=CHURCH;say('Join me this Sunday at '+c.name+'!');
  if(c.when)say('when   '+c.when,'pre');if(c.where)say('where  '+c.where,'pre');
  if(!c.when&&!c.where)say('message me and I’ll send the time and place, and save you a seat.','d');
  if(c.note)say(c.note);
- sayLink('tell me you’re coming','mailto:'+EMAIL+'?subject='+encodeURIComponent('Joining you at church this Sunday'));
+ say('coming? type: going','pre');
  if(c.url)sayLink(c.url.replace(/^https?:\/\//,''),c.url)};
 CMD.invite=()=>{say('you’re invited. two ways to join me:');say('1. church, this Sunday   type: church','pre');
  say('2. Kevin’s Korner dinner   type: korner'+(KK.next&&KK.next.when?'  (next: '+KK.next.when+')':''),'pre');say('come with a friend, or come alone and leave with a few.','d')};
@@ -85,7 +114,7 @@ for(const[c,id]of Object.entries({gallery:'gallery',contact:'contact',resume:'re
 CMD.faith=CMD.story=CMD.testimony;
 CMD['road-trip']=CMD.drive=CMD.play=CMD.about;
 CMD.games=CMD.imposter=CMD.party=CMD.wavelength=CMD.guess=()=>inGame?say('games are on the home page. type exit first.','d'):(say('opening party games...','d'),setTimeout(()=>{location.href='games/'},350));
-const exec=v=>{say('$ '+v,'d');const[c,...r]=v.toLowerCase().split(/\s+/);Object.hasOwn(CMD,c)?CMD[c](r.length?r.join(' '):undefined):say('command not found: '+c+'. try help','d')};
+const exec=v=>{if(ask){const fn=ask;ask=null;say('> '+(v.length>80?v.slice(0,80)+'…':v),'d');return fn(v)}say('$ '+v,'d');const[c,...r]=v.toLowerCase().split(/\s+/);Object.hasOwn(CMD,c)?CMD[c](r.length?r.join(' '):undefined,v.replace(/^\S+\s*/,'')):say('command not found: '+c+'. try help','d')};
 const H=[];let hi=0;
 /* zsh-style completion: ghost suggestion (right arrow accepts), Tab / Shift+Tab cycle matches, tappable suggestion chips */
 const ALIAS={goto:'cd',open:'cd'},ARGP=()=>({cd:inGame?[...Object.keys(Z),...PINS.map(p=>p[0])]:[],theme:[...THEMES,'list'],fly:['seattle','texas','asia']});
@@ -122,7 +151,7 @@ const wire=(f,i)=>{
    st={...c,idx:back?c.list.length-1:0,val:''}
   }else st.idx=(st.idx+(back?-1:1)+st.list.length)%st.list.length;
   i.value=st.pre+st.list[st.idx];st.val=i.value;render()};
- f.onsubmit=e=>{e.preventDefault();const v=i.value.trim();i.value='';st=null;render();if(!v)return;H.push(v);hi=H.length;exec(v)};
+ f.onsubmit=e=>{e.preventDefault();const v=i.value.trim();i.value='';st=null;render();if(!v&&!ask)return;if(!ask){H.push(v);hi=H.length}exec(v)};
  i.addEventListener('input',()=>{st=null;render()});
  i.addEventListener('focus',render);i.addEventListener('blur',()=>setTimeout(render,120));
  i.addEventListener('keydown',e=>{
@@ -134,7 +163,7 @@ const wire=(f,i)=>{
 wire($('#if'),$('#iin'));wire($('#gf'),$('#gin'));
 $('#themebtn').onclick=()=>CMD.theme();
 document.querySelectorAll('[data-s]').forEach(b=>b.onclick=e=>{e.preventDefault();jump(b.dataset.s)});
-document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>exec(b.dataset.c));
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{ask=null;exec(b.dataset.c)});
 const kn=e=>e.key.length===1?e.key.toLowerCase():e.key;
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'){if(e.key==='Escape')e.target.blur();return}
  if(e.key==='/'||e.key==='`'){e.preventDefault();$(inGame?'#gin':'#iin').focus();return}
