@@ -20,6 +20,7 @@ async function firebase(){
   remove:w(p=>D.remove(R(p))),
   on:(p,cb,err)=>D.onValue(R(p),s=>cb(s.val()),e=>err&&err(wrapErr(e))),
   presence:p=>{const r=R(p);return D.onValue(R('.info/connected'),s=>{if(s.val()){D.onDisconnect(r).set(false);D.set(r,true).catch(()=>{})}})},
+  top:w(async(p,c,n)=>{const s=await D.get(D.query(R(p),D.orderByChild(c),D.limitToLast(n)));const o=[];s.forEach(x=>{o.push(x.val())});return o.reverse()}),
   stamp:()=>D.serverTimestamp()
  }
 }
@@ -51,3 +52,6 @@ export async function joinRoom(code,name,game){
 }
 export async function closeRoom(code){const b=await backend();await b.remove('rooms/'+code)}
 export async function leaveRoom(code){const b=await backend();await b.remove('rooms/'+code+'/players/'+b.uid)}
+
+/* top n entries under a path, best first (ordered by child c) */
+export async function top(path,c,n){const b=await backend();return b.top(path,c,n)}

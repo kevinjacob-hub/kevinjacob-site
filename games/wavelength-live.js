@@ -1,6 +1,7 @@
 /* Wavelength, live version. Each round one player gets a secret number on their phone and types a clue.
    Everyone else guesses the number on their own phone. The host's device runs the rounds and keeps score. */
 import{run,$,esc,rnd,pick,shuffle,ls,setView,holdCard}from'./roomkit.js';
+import{top,timeout}from'./net.js';
 const PACKS=WL_PACKS,CUSTOM='Your own scale',RPACK='Random from selected packs',SETKEY='kj-wavelength-live-settings',PTS=[3,2,1];
 const S=Object.assign({rounds:6,packs:['Classic'],topic:RPACK,lo:'',hi:'',pr:''},ls.get(SETKEY)||{});
 const pos=n=>((n-1)/9*100)+'%';
@@ -46,10 +47,30 @@ async function reveal(H){
   const d=Math.abs(G.num-g),p=PTS[d]||0;rows.push({u,n:(pl[u]&&pl[u].name)||G.scores[u].n,g,p});
  });
  const gp=rows.length?Math.round(rows.reduce((a,r)=>a+r.p,0)/rows.length):0;
- rows.forEach(r=>{G.scores[r.u].s+=r.p});if(G.scores[G.giver])G.scores[G.giver].s+=gp;
+ rows.forEach(r=>{G.scores[r.u].s+=r.p});
+ if(rows.length){G.gp=(G.gp||0)+rows.reduce((a,r)=>a+r.p,0);G.gmax=(G.gmax||0)+rows.length*3;G.sr=(G.sr||0)+1}
+ if(G.scores[G.giver])G.scores[G.giver].s+=gp;
  const avg=rows.length?rows.reduce((a,r)=>a+r.g,0)/rows.length:null;
  G.proc='end';H.saveG();
  await H.update({status:'revealed',reveal:{target:G.num,spec:G.spec,clue:H.PUB.clue,giver:G.scores[G.giver].n,gpts:gp,rows:rows.map(r=>({u:r.u,n:r.n,g:r.g,p:r.p})),avg,round:G.r+1,rounds:G.rounds,board:board(G.scores),last:G.r+1>=G.rounds}});
+}
+/* end the game and, for games of 3+ scored rounds, save one entry to the hall of fame */
+async function finish(H){
+ const G=H.G,names=Object.values(G.scores).map(x=>x.n),sr=G.sr||0,pct=G.gmax?Math.round(G.gp/G.gmax*1000)/10:0;
+ await H.update({status:'done',reveal:null,'public/board':board(G.scores),'public/pct':pct,'public/sr':sr,'public/pts':G.gp||0,'public/max':G.gmax||0});
+ if(!G.saved&&sr>=3&&names.length>=3&&names.length<=12){
+  G.saved=true;H.saveG();
+  try{await H.B.set('leaderboard/wavelength/'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),{r:Math.round(pct*10)*20+Math.min(sr,15),pct,rounds:Math.min(sr,15),n:names.length,players:names.join(', ').slice(0,120),t:H.B.stamp()})}
+  catch(e){console.warn('could not save to the hall of fame',e)}
+ }
+}
+const accHtml=p=>p.sr?'<p class="ctr">Team accuracy: <b class="a">'+p.pct+'%</b> <span class="d">('+p.pts+' of '+p.max+' guess points, '+p.sr+' round'+(p.sr===1?'':'s')+')'+(p.sr>=3?' · saved to the hall of fame':'')+'</span></p>':'';
+async function loadFame(){
+ const el=$('#lb');if(!el)return;
+ try{
+  const rows=await timeout(top('leaderboard/wavelength','r',20));
+  el.innerHTML=rows.length?'<ol class="log" style="padding-left:24px">'+rows.map(x=>'<li><b class="a">'+esc(x.pct)+'%</b> '+esc(x.players)+' <span class="d">· '+esc(x.rounds)+' rounds · '+esc(new Date(x.t).toLocaleDateString(undefined,{month:'short',day:'numeric'}))+'</span></li>').join('')+'</ol>':'no games saved yet. be the first.';
+ }catch(e){el.textContent='the hall of fame isn’t available right now.'}
 }
 async function process(H){
  const G=H.G,pub=H.PUB;
@@ -107,8 +128,8 @@ run({
   const G=H.G;
   if(act==='reveal')await reveal(H);
   else if(act==='skipclue'){if(G&&H.STATUS==='playing'&&H.PUB.phase==='clue'){G.proc='c';await H.update({'public/phase':'guess','public/clue':'(clue said out loud)'})}}
-  else if(act==='skipround'){if(G&&H.STATUS==='playing'&&confirm('Skip this round and move to the next clue-giver?')){G.r++;if(G.r>=G.rounds)await H.update({status:'done',reveal:null,public:Object.assign({},H.PUB,{board:board(G.scores)})});else await beginRound(H)}}
-  else if(act==='next'){if(!G)return;G.r++;if(G.r<G.rounds)await beginRound(H);else await H.update({status:'done',reveal:null,'public/board':board(G.scores)})}
+  else if(act==='skipround'){if(G&&H.STATUS==='playing'&&confirm('Skip this round and move to the next clue-giver?')){G.r++;if(G.r>=G.rounds)await finish(H);else await beginRound(H)}}
+  else if(act==='next'){if(!G)return;G.r++;if(G.r<G.rounds)await beginRound(H);else await finish(H)}
   else if(act==='again'){
    const on=H.online(),scores={};on.forEach(u=>{scores[u]={n:H.PL[u].name,s:0}});
    H.G=null;H.saveG();await H.update({status:'lobby',reveal:null,inputs:null,votes:null,guesses:null,secret:null,public:{round:0}});
@@ -119,8 +140,8 @@ run({
   const pub=H.PUB,st=H.STATUS;
   if(st==='done'){
    const b=pub.board||[];
-   setView(el,'done','<h1 class="ctr">game over<span class="a">_</span></h1><div id="hb"></div><p><button class="btn big" data-act="again">play again</button></p>');
-   $('#hb').innerHTML=boardHtml(b,true);return;
+   setView(el,'done','<h1 class="ctr">game over<span class="a">_</span></h1><div id="hacc"></div><div id="hb"></div><p><button class="btn big" data-act="again">play again</button></p>');
+   $('#hacc').innerHTML=accHtml(pub);$('#hb').innerHTML=boardHtml(b,true);return;
   }
   if(st==='revealed'&&H.REVEAL){
    const r=H.REVEAL;
@@ -150,8 +171,8 @@ run({
    $('#wait').innerHTML='<p>'+list.length+' player'+(list.length===1?'':'s')+' in the room:</p><p>'+list.map(p=>esc(p.name)).join(', ')+'</p><p>Waiting for the host to start.</p>';return;
   }
   if(st==='done'){
-   setView(el,'done','<h1 class="ctr">game over<span class="a">_</span></h1><div id="b"></div><p class="d ctr">Waiting for the host to play again.</p>');
-   $('#b').innerHTML=boardHtml(pub.board,true);return;
+   setView(el,'done','<h1 class="ctr">game over<span class="a">_</span></h1><div id="acc"></div><div id="b"></div><p class="d ctr">Waiting for the host to play again.</p>');
+   $('#acc').innerHTML=accHtml(pub);$('#b').innerHTML=boardHtml(pub.board,true);return;
   }
   if(st==='revealed'&&P.reveal){
    const r=P.reveal,mine=r.rows.find(x=>x.u===me);
@@ -191,3 +212,5 @@ run({
   else if(act==='g'){if(P.pub.phase==='guess'&&P.status==='playing')await P.send('guesses',b.dataset.v)}
  }
 });
+
+loadFame();
