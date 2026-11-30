@@ -10,11 +10,14 @@ const PACKS={
  'Everyday':['A terrible name for a family minivan','The worst thing to find in your sandwich','A rejected slogan for a toothpaste brand','What the dog is really thinking when you leave','A bad thing to say at a job interview','The title of a movie nobody asked for','A weird thing to bring to a potluck','A rule the neighborhood group chat needs','What your cat would put on its resume','A terrible superpower to have on a first date','The worst flavor of ice cream','Something you should never whisper in a library','A bad name for a boat','The real reason the chicken crossed the road','A sign you have been on your phone too long','A surprising thing to find in a time capsule','The worst possible way to start a wedding toast','A bad theme for a kid’s birthday party','What a seagull thinks about all day','An unusual thing to keep in your pockets','The most disappointing superhero origin story','A terrible name for a band','Something that sounds fake but is probably true','A bad reason to call in sick','What the moon says when nobody is looking'],
  'Seattle':['A bad name for a new Seattle coffee shop','What Seattleites say when the sun comes out','The worst thing to forget on a ferry','A rejected slogan for the Space Needle','What the fish at Pike Place would say if they could talk','A new rule for riding the light rail','A terrible Seattle-themed ice cream flavor','What your umbrella is plotting','The real reason Seattle has so many bridges','A bad name for a Seattle sports mascot','What the Fremont Troll does on weekends','A hot take about rain jackets','The worst hiking snack','What people on the ferry are secretly thinking','A sign you have lived in Seattle too long','A tourist’s most embarrassing mistake in Seattle','A name for a Seattle food truck that will never succeed','What a crow in Seattle thinks of you'],
  'School & work':['A bad out-of-office message','What your boss is really thinking in the meeting','A rejected company mission statement','The worst thing to reply-all','A terrible name for a group project','A bad excuse for missing homework','What the office printer wants','An awkward thing to say in an elevator','The worst title for a presentation','A desk item that makes you look suspicious','A bad answer to “where do you see yourself in five years?”','What your calendar is hiding from you','A bad motivational poster','A rejected school mascot','What a substitute teacher dreads most','The title of your first self-help book','A bad team-building exercise','The worst thing to hear during a fire drill'],
+ 'Wild':['The least reassuring thing a surgeon can say before the operation','A terrible name for a bakery run by a dentist','What the ghost in your house is mad about','The worst thing to find out about your new roommate','A rejected name for the world’s slowest roller coaster','Little-known fact: all squirrels secretly BLANK','The most suspicious thing to search for at 3 a.m.','A scandalous headline from the Senior Citizens’ Bingo Hall','The worst sentence to start a text to your ex','What your phone’s autocorrect is really trying to tell you','A bad title for a sequel to a movie about a haunted toaster','The villain’s weakest motivation: he wants revenge because BLANK','A tiny crime that feels illegal but definitely isn’t','The worst thing to hear your GPS say','What the mascot does after the stadium empties','An unwritten gym rule that nobody follows','The worst place to propose','A bad review of a perfectly good sunset','The first thing aliens would judge us for','What the principal’s secret hobby is','An unconvincing excuse for the dent in the car','The title of a self-help book written by a raccoon','A sports drink flavor that would lose every taste test','A terrible superhero whose power is mildly annoying','What is really in the office microwave','The last thing you want to hear a toddler say in a quiet restaurant','A rejected slogan for a funeral home that is trying too hard','The worst wifi network name to see on an airplane','A conspiracy theory about where the missing socks go','The real reason the party got so quiet'],
  'Food':['A bad name for a restaurant','A terrible pizza topping','The worst thing to hear from the kitchen','What the last slice of pizza is thinking','A rejected cereal mascot','A bad thing to find in the fridge','A food that deserves an apology','The worst dessert to serve on a first date','A terrible name for a food truck','A very bad reason to send food back','What your leftovers say when you ignore them','A secret ingredient that should stay secret','A surprising thing to put on a burger','A bad review of the school cafeteria','A rejected holiday dish','What the toaster dreams about']
 };
 const FINALS=['The best advice for surviving a Monday','Finish the sentence: the secret to a great party is…','Write the first line of a terrible love song','Describe this group of friends in one sentence','The worst possible way to end a speech','A new holiday we should all celebrate','The motto on this group’s coat of arms','What the group chat would be called if it were honest','A terrible name for a baby in this room','The caption on the worst family photo ever'];
-const S=Object.assign({rounds:2,fin:true,secs:60,packs:['Everyday']},ls.get(SETKEY)||{});
-const SECS=[0,45,60,90,120];
+const S=Object.assign({rounds:2,fin:true,secs:60,packs:['Everyday'],custom:''},ls.get(SETKEY)||{});
+const SECS=[0,45,60,90,120],CUST='Your own prompts';
+const fmt=t=>String(t).replace(/["“”]?BLANK["“”]?/g,'_____').trim().slice(0,140);
+const customList=()=>[...new Set(String(S.custom||'').split('\n').map(fmt).filter(x=>x.length>=3))].slice(0,200);
 let HH=null,busy=false;
 
 /* ---------- helpers ---------- */
@@ -159,27 +162,32 @@ run({
  game:'clapback',
  renderSetup(){
   S.rounds=Math.min(3,Math.max(1,S.rounds|0));
-  S.packs=(Array.isArray(S.packs)?S.packs:[]).filter(k=>PACKS[k]);if(!S.packs.length)S.packs=['Everyday'];
+  const cl=customList();
+  S.packs=(Array.isArray(S.packs)?S.packs:[]).filter(k=>PACKS[k]||(k===CUST&&cl.length>=3));if(!S.packs.length)S.packs=['Everyday'];
   $('#rv').textContent=S.rounds;
   $('#fin').setAttribute('aria-pressed',S.fin);$('#fin').textContent=S.fin?'on':'off';
   $('#secs').innerHTML=SECS.map(v=>'<button class="tp" data-s="'+v+'" aria-pressed="'+(S.secs===v)+'">'+(v?v+' sec':'no timer')+'</button>').join('');
-  $('#packs').innerHTML=Object.keys(PACKS).map(k=>'<button class="tp" data-p="'+esc(k)+'" aria-pressed="'+S.packs.includes(k)+'">'+esc(k)+'<small>'+PACKS[k].length+' prompts</small></button>').join('');
+  $('#packs').innerHTML=Object.keys(PACKS).map(k=>'<button class="tp" data-p="'+esc(k)+'" aria-pressed="'+S.packs.includes(k)+'">'+esc(k)+'<small>'+PACKS[k].length+' prompts</small></button>').join('')+(cl.length>=3?'<button class="tp" data-p="'+esc(CUST)+'" aria-pressed="'+S.packs.includes(CUST)+'">'+esc(CUST)+'<small>'+cl.length+' prompts</small></button>':'');
+  $('#cprompts').value=S.custom||'';
   ls.set(SETKEY,S);
  },
  wireSetup(re){
   $('#rm').onclick=()=>{S.rounds--;re()};$('#rp').onclick=()=>{S.rounds++;re()};
+  $('#cprompts').oninput=e=>{S.custom=e.target.value.slice(0,20000);ls.set(SETKEY,S)};
+  $('#cprompts').onchange=()=>re();
   $('#fin').onclick=()=>{S.fin=!S.fin;re()};
   $('#secs').onclick=e=>{const b=e.target.closest('button');if(b){S.secs=+b.dataset.s;re()}};
   $('#packs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.p,i=S.packs.indexOf(k);if(i<0)S.packs.push(k);else if(S.packs.length>1)S.packs.splice(i,1);re()};
  },
- readSettings(){return{rounds:S.rounds,fin:S.fin,secs:S.secs,packs:S.packs}},
+ readSettings(){const cl=customList();return{rounds:S.rounds,fin:S.fin,secs:S.secs,packs:S.packs,custom:S.packs.includes(CUST)?cl:null}},
  startLabel:'start the game ▶',
  canStart(H){const n=H.online().length;return n>=3?{ok:true,msg:n>8?'8 players is the most that fits well, but it will work.':''}:{ok:false,msg:'need at least 3 players ('+n+' so far)'}},
  async start(H){
   const on=H.online();if(on.length<3)throw new Error('need at least 3 players online.');
-  const st=H.SET.rounds?H.SET:{rounds:S.rounds,fin:S.fin,secs:S.secs,packs:S.packs};
+  const st=H.SET.rounds?H.SET:{rounds:S.rounds,fin:S.fin,secs:S.secs,packs:S.packs,custom:customList()};
   const scores={};on.forEach(u=>{scores[u]={n:H.PL[u].name,s:0}});
-  const pool=[...new Set((st.packs||['Everyday']).filter(k=>PACKS[k]).flatMap(k=>PACKS[k]))];
+  const pool=[...new Set((st.packs||['Everyday']).filter(k=>PACKS[k]).flatMap(k=>PACKS[k]).concat(Array.isArray(st.custom)?st.custom.map(fmt):[]).map(fmt))].filter(x=>x.length>=3);
+  if(pool.length<4)throw new Error('pick a pack with at least 4 prompts.');
   H.G={order:shuffle(on),rn:0,rounds:st.rounds,fin:!!st.fin,secs:st.secs||0,scores,pool,used:[],step:0,pub:{}};
   await beginAnswer(H);
  },
