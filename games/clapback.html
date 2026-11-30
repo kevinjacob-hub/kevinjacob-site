@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Clapback | Kevin Jacob</title>
+<meta name="description" content="A comeback game for everyone&rsquo;s phones. Answer funny prompts, then vote for the funniest answer in each head-to-head matchup.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap">
+<link rel="stylesheet" href="games.css">
+<script>try{var s=localStorage.getItem('kj-theme');if(s)document.documentElement.dataset.theme=s}catch(e){}</script></head><body>
+<div class="wrap">
+ <div class="bar"><a href="../">&larr; kevinjacob</a><a href="./">games</a><span class="sp">clapback</span><button id="thm" class="tb" aria-label="Change theme">theme</button></div>
+ <p class="a" id="err" role="alert" hidden></p>
+
+ <section id="home">
+  <h1>Clapback<span class="a">_</span></h1>
+  <p class="d">Everyone gets private prompts and writes the funniest answer they can. Then every prompt goes head to head on the host&rsquo;s screen and everyone else votes for the winner. One person hosts, and everyone else joins on their own phone with one QR code.</p>
+  <p><button class="btn big" id="bhost">host a game</button></p>
+  <p><button class="btn big" id="bjoin" style="background:var(--panel);color:var(--fg);border-color:var(--line)">join a game</button></p>
+  <p class="warn">Open this page on a big screen to host, and have everyone else join on their phones.</p>
+
+ </section>
+
+ <section id="pjoin" hidden>
+  <h1>join a game<span class="a">_</span></h1>
+  <h2>room code</h2>
+  <input type="text" id="jc" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code" style="font-size:24px;letter-spacing:.3em;text-transform:uppercase">
+  <h2>your name</h2>
+  <input type="text" id="jn" maxlength="20" placeholder="Your name" autocomplete="off" aria-label="Your name">
+  <p></p>
+  <button class="btn big" id="jgo">join</button>
+  <p class="ctr"><button id="jback">&larr; back</button></p>
+ </section>
+
+ <section id="hsetup" hidden>
+  <h1>set up the game<span class="a">_</span></h1>
+  <h2>rounds</h2>
+  <div class="row"><span>head-to-head rounds</span><span class="step"><button id="rm" aria-label="Fewer rounds">&minus;</button><b id="rv">2</b><button id="rp" aria-label="More rounds">+</button></span></div>
+  <div class="row"><span>final &ldquo;last word&rdquo; round <small class="d">(everyone answers one prompt)</small></span><button id="fin" class="tp" aria-pressed="true" style="min-width:64px">on</button></div>
+  <h2>answer time</h2>
+  <div class="topics" id="secs"></div>
+  <h2>prompt packs</h2>
+  <div class="topics" id="packs"></div>
+  <p class="a" id="serr" hidden></p>
+  <p></p>
+  <button class="btn big" id="create">create room</button>
+  <p class="ctr"><button id="sback">&larr; back</button></p>
+ </section>
+
+ <section id="hlobby" hidden>
+  <h1 class="ctr">join with your phone<span class="a">_</span></h1>
+  <div class="qrbox" id="qr"></div>
+  <p class="ctr">or go to this page and enter the code</p>
+  <p class="ctr" style="font-size:clamp(40px,14vw,64px);letter-spacing:.2em;color:var(--acc);font-weight:700;margin:0" id="rcode"></p>
+  <p class="ctr"><button id="copy">copy link</button></p>
+  <h2>players</h2>
+  <ul class="list" id="plist"></ul>
+  <div id="hpwrap">
+   <p class="d">Playing too? Join on this device:</p>
+   <div class="nm"><input type="text" id="hn" maxlength="20" placeholder="Your name" autocomplete="off" aria-label="Your name"><button id="hjoin">join</button></div>
+  </div>
+  <p></p>
+  <button class="btn big" id="start" disabled>start</button>
+  <p class="warn ctr" id="need"></p>
+  <p class="ctr"><button id="hset">settings</button> <button id="close1">close room</button></p>
+ </section>
+
+ <section id="hplay" hidden>
+  <p class="ctr"><span class="pill">room <b id="hcode"></b></span></p>
+  <div id="hbody"></div>
+  <p class="ctr"><button id="hset2" onclick="document.getElementById('hset').click()">settings</button> <button id="close2">close room</button></p>
+ </section>
+
+ <section id="pview" hidden>
+  <h1 id="phead" class="ctr"></h1>
+  <div id="pbody"></div>
+  <p class="warn ctr"><button id="pleave">leave the room</button></p>
+ </section>
+</div>
+<script src="qr.js"></script>
+<script type="module" src="clapback-live.js"></script>
+<script src="theme.js"></script>
+</body></html>

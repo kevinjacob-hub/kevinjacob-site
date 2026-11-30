@@ -30,3 +30,5 @@ Terminal completion lives in `js/terminal.js` (`wire`, `cands`, `ARGP`). Add a c
 Live games use Firebase Realtime Database with anonymous sign-in (free Spark plan). Config is in `games/firebase-config.js`, the shared layer is `games/net.js`, and the security rules are `database.rules.json`. Paste the rules into Firebase console > Realtime Database > Rules and publish. Then open `games/net-check.html` and run the check: it tests the rules with three fake players and should report all checks passed.
 
 Offline versions of the games (no database) are the `*-offline.html` pages.
+
+`games/clapback.html` is Clapback, an original head-to-head comedy game (live, needs the database): each player gets two private prompts, every prompt is answered by two players, the matchups go on the host's screen and the other players vote on their phones, with an optional everyone-answers "last word" round. It reuses the room code in `games/roomkit.js` and needs no extra database rules. Prompt packs are in `games/clapback-live.js` (the `PACKS` and `FINALS` objects).
