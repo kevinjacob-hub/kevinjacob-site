@@ -173,7 +173,7 @@ toronto:{t:'Toronto',sub:'Ontario, Canada · Christmas and New Year’s 2025',pi
 'jabalpur':{t:'Jabalpur',sub:'Madhya Pradesh, India · my favorite place in India',pics:[['add a photo',300],['add a photo',330]],html:`<p>Jabalpur is my favorite place in India. It’s where my Naani lives, and where my Naana lived too (RIP Naana ❤️). They have a school here called Hillbird School.</p><p>It’s a military city, and it’s where my mom grew up. I’ve spent many summers here, and I’m about to go back for Christmas!</p>`}};
 
 // ---- Kevin's Korner: weekly dinners and potlucks ----
-// events, newest first. Photos load by name: images/kk-<n>-1.jpg, kk-<n>-2.jpg ... (up to 8 per night). Missing ones just don't show.
+// events, newest first. Add a line per night: {n:8,date:'Dec 4',title:'KK #8',menu:'what you cooked',note:''}. Photos load by name: images/kk-<n>-1.jpg, kk-<n>-2.jpg ... (up to 8 per night). Missing ones just don't show.
 const KK={
  tagline:'Every week I gather people from the different corners of my life and cook for them, or we hold a potluck. Same table, people who would not otherwise meet.',
  corners:['work','church','UT Austin','family','Seattle friends','Texas friends','somewhere else'], // the "corners" shown on the form and the list
@@ -183,6 +183,12 @@ const KK={
  // After that, FormSubmit gives you a private ID: swap it in for the address here (https://formsubmit.co/ajax/<your-id>) so your email stays out of the page.
  endpoint:'https://formsubmit.co/ajax/Kevin.rohan.jacob@gmail.com',
  events:[
+  {n:7,date:'',title:'KK #7',menu:'',note:''},
+  {n:6,date:'',title:'KK #6',menu:'',note:''},
+  {n:5,date:'',title:'KK #5',menu:'',note:''},
+  {n:4,date:'',title:'KK #4',menu:'',note:''},
+  {n:3,date:'',title:'KK #3',menu:'',note:''},
+  {n:2,date:'',title:'KK #2',menu:'',note:''},
   {n:1,date:'',title:'KK #1',menu:'',note:''}
  ]};
 
