@@ -7,19 +7,19 @@ let punBag=[];
 const play=()=>{if(!started){started=true;GL=initGame()}
  if(!GL){say('3D isn’t available in this browser, so the road trip can’t start.','d');return}
  document.activeElement.blur();inGame=true;$('#intro').hidden=true;$('#game').hidden=false;fit();last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
- if(!$('#gout').children.length)say('drive onto Washington or Texas and the map zooms in. pins mark where I’ve been; park on a city or landmark to read more. type pins for the list.')};
+ if(!$('#gout').children.length)say('drive onto Washington, Texas or South Korea and the map zooms in. you can land in China, India and South Korea too. pins mark where I’ve been; park on a city or landmark to read more. type pins for the list.')};
 const leave=()=>{inGame=false;cancelAnimationFrame(raf);for(const k in keys)keys[k]=0;closeP();$('#game').hidden=true;$('#intro').hidden=false};
 // scroll only the editor pane: scrollIntoView would also shift the window itself
 const jump=id=>{const ed=$('#ed'),el=$('#'+id);if(!ed||!el)return;ed.scrollTo({top:Math.max(0,ed.scrollTop+el.getBoundingClientRect().top-ed.getBoundingClientRect().top-14),behavior:'smooth'})};
-[['seattle',()=>fly('s')],['texas',()=>fly('t')],['asia',()=>flyAsia()],...Object.keys(Z).map(k=>[k,()=>go(k)]),['exit',()=>leave()]].forEach(([n,f])=>{const b=document.createElement('button');b.textContent=n;b.onclick=f;$('#nav').append(b)});
+[['seattle',()=>fly('s')],['texas',()=>fly('t')],['asia',()=>flyAsia()],['korea',()=>flyKorea()],...Object.keys(Z).map(k=>[k,()=>go(k)]),['exit',()=>leave()]].forEach(([n,f])=>{const b=document.createElement('button');b.textContent=n;b.onclick=f;$('#nav').append(b)});
 const CMD={
- help:()=>{const L=inGame?[['map','cd <place or pin> · pins · random · fly seattle|texas|asia · exit'],['find','grep <word> · stats · tree · hire'],['fun','pun · theme [name] · bake · print · games'],['faith','verse · pray · church · invite · rm -rf sin'],['reach me','email · linkedin · instagram']]:[['read','about me · projects · experience · skills · bakes · korner · resume · gallery · blog · testimony · contact'],['find','grep <word> · stats · tree · hire'],['map','random · pins'],['fun','pun · theme [name] · bake · print · games'],['faith','verse · pray · church · invite · rm -rf sin'],['reach me','email · linkedin · instagram · rsvp']];L.forEach(([k,v])=>say(k.padEnd(9)+v,'pre'));say('also: ls · whoami · clear · Tab completes','d')},
+ help:()=>{const L=inGame?[['map','cd <place or pin> · pins · random · fly seattle|texas|asia|korea · exit'],['find','grep <word> · stats · tree · hire'],['fun','pun · theme [name] · bake · print · games'],['faith','verse · pray · church · invite · rm -rf sin'],['reach me','email · linkedin · instagram']]:[['read','about me · projects · experience · skills · bakes · korner · resume · gallery · blog · testimony · contact'],['find','grep <word> · stats · tree · hire'],['map','random · pins'],['fun','pun · theme [name] · bake · print · games'],['faith','verse · pray · church · invite · rm -rf sin'],['reach me','email · linkedin · instagram · rsvp']];L.forEach(([k,v])=>say(k.padEnd(9)+v,'pre'));say('also: ls · whoami · clear · Tab completes','d')},
  about:()=>inGame?say('you’re already on the road trip.','d'):play(),
  ls:()=>say(inGame?Object.keys(Z).join('  ')+'  (type pins for the rest)':'about-me  experience  projects  skills  off-the-clock  bakes  korner  resume  gallery  blog  testimony  contact'),
- cd:a=>!inGame?say('start the road trip first: about me','d'):Object.hasOwn(Z,a||'')?go(a):Object.hasOwn(PK,a||'')?goPin(a):say('no such place: '+(a||'(none)')+'. try ls or pins','d'),
- fly:a=>!inGame?say('start the road trip first: about me','d'):a==='seattle'?fly('s'):a==='texas'?fly('t'):a==='asia'?flyAsia():say('fly seattle | texas | asia','d'),
+ cd:a=>!inGame?say('start the road trip first: about me','d'):Object.hasOwn(Z,a||'')?go(a):Object.hasOwn(PK,a||'')?goPin(a):Object.hasOwn(KRP,a||'')?goK(a):say('no such place: '+(a||'(none)')+'. try ls or pins','d'),
+ fly:a=>!inGame?say('start the road trip first: about me','d'):a==='seattle'?fly('s'):a==='texas'?fly('t'):a==='asia'?flyAsia():a==='korea'?flyKorea():say('fly seattle | texas | asia | korea','d'),
  exit:()=>inGame?leave():say('nothing to exit.','d'),
- pins:()=>{const g=c=>PINS.filter(p=>p[2]===c).map(p=>p[0]).join('  ');say('national parks: '+g('p'));say('trails and state parks: '+g('t'));say('cities: '+g('c'));say(inGame?'cd <name> jumps to one.':'start the road trip with: about me','d')},
+ pins:()=>{const g=c=>PINS.filter(p=>p[2]===c).map(p=>p[0]).join('  ');say('national parks: '+g('p'));say('trails and state parks: '+g('t'));say('cities: '+g('c'));say('south korea: '+Object.keys(KRP).join('  '));say(inGame?'cd <name> jumps to one.':'start the road trip with: about me','d')},
  whoami:()=>say('visitor. nice to meet you.'),
  bake:()=>say('preheating to 220°C ... proofing ... done. smells great.'),
  print:()=>say('slicing ... layer 240/240 ... first layer looked perfect.'),
@@ -54,7 +54,7 @@ CMD.tree=()=>{const kids={'projects/':PROJECTS.flatMap(g=>g.items.map(x=>x.n)),'
 CMD.stats=()=>{const by=k=>PINS.filter(p=>p[2]===k).length,abroad=PINS.filter(p=>p[3]>0).length;
  const states=Object.keys(ST).filter(ab=>PINS.some(p=>{const w=proj(p[3],p[4]);return p[3]<0&&pip(w[0],w[1],outer(ST[ab]))})).length;
  const nights=KK.events.filter(v=>v.date).length,projects=PROJECTS.reduce((n,g)=>n+g.items.length,0);
- const rows=[['national parks',by('p')],['trails and state parks',by('t')],['cities',by('c')],['states with a pin',states],['countries','3 (US, India, China)'],['pins abroad',abroad],['projects',projects]];
+ const rows=[['national parks',by('p')],['trails and state parks',by('t')],['cities',by('c')],['states with a pin',states],['countries','4 (US, India, China, South Korea)'],['pins abroad',abroad],['projects',projects]];
  if(nights)rows.push(['Kevin’s Korner nights',nights]);rows.push(['pins total',PINS.length]);
  rows.forEach(([k,v])=>say(String(k).padEnd(24)+v,'pre'))};
 CMD.random=()=>{const ks=Object.keys(PK),k=ks[Math.floor(Math.random()*ks.length)];if(!inGame)play();if(!GL)return;goPin(k);say('→ '+PK[k].name+' ('+k+')')};
@@ -108,6 +108,10 @@ CMD.church=()=>{const c=CHURCH;say('Join me this Sunday at '+c.name+'!');
 CMD.invite=()=>{say('you’re invited. two ways to join me:');say('1. church, this Sunday   type: church','pre');
  say('2. Kevin’s Korner dinner   type: korner'+(KK.next&&KK.next.when?'  (next: '+KK.next.when+')':''),'pre');say('come with a friend, or come alone and leave with a few.','d')};
 CMD.rm=a=>/^-(rf|fr)\s+sin\/?$/.test(a||'')?(say('rm: cannot remove ‘sin’: Permission denied','pre'),say('only Jesus can do that. (1 John 1:9)','d')):say('rm: permission denied. this portfolio is read-only.','d');
+// Korean: say hello, and a Hangul cheat sheet
+CMD.annyeong=CMD['안녕']=CMD['안녕하세요']=()=>{say('안녕하세요! 환영합니다!');say('(annyeonghaseyo, hwanyeonghamnida: hello, welcome!)','d');if(inGame)say('type fly korea to drive around South Korea.','d')};
+CMD.hangul=CMD['한글']=()=>{say('한글 (Hangul), the Korean alphabet. King Sejong made it in 1446.');say('consonants  ㄱ g  ㄴ n  ㄷ d  ㄹ r/l  ㅁ m  ㅂ b  ㅅ s  ㅇ ng  ㅈ j  ㅊ ch  ㅋ k  ㅌ t  ㅍ p  ㅎ h','pre');say('vowels      ㅏ a  ㅓ eo  ㅗ o  ㅜ u  ㅡ eu  ㅣ i','pre');say('stack them in blocks: ㅎ + ㅏ + ㄴ = 한,  ㄱ + ㅡ + ㄹ = 글','d')};
+CMD.korea=CMD.kr=()=>inGame?flyKorea():say('start the road trip first: about me, then type fly korea','d');
 CMD.mail=CMD.email;CMD.insta=CMD.ig=CMD.instagram;
 CMD.quit=CMD.home=CMD.exit;CMD.goto=CMD.open=CMD.cd;
 for(const[c,id]of Object.entries({gallery:'gallery',contact:'contact',resume:'resume',testimony:'testimony',projects:'projects',experience:'experience',log:'experience',skills:'skills',blog:'blog',bakes:'bakes',cheesecake:'bakes',cheesecakes:'bakes',breadspace:'bakes',bread:'bakes',korner:'korner',rsvp:'korner',join:'korner',kk:'korner',dinner:'korner',potluck:'korner',interests:'off',neofetch:'home'}))CMD[c]=()=>inGame?say(c+' is on the home page. type exit.','d'):jump(id);
@@ -117,7 +121,7 @@ CMD.games=CMD.imposter=CMD.party=CMD.wavelength=CMD.guess=()=>inGame?say('games 
 const exec=v=>{if(ask){const fn=ask;ask=null;say('> '+(v.length>80?v.slice(0,80)+'…':v),'d');return fn(v)}say('$ '+v,'d');const[c,...r]=v.toLowerCase().split(/\s+/);Object.hasOwn(CMD,c)?CMD[c](r.length?r.join(' '):undefined,v.replace(/^\S+\s*/,'')):say('command not found: '+c+'. try help','d')};
 const H=[];let hi=0;
 /* zsh-style completion: ghost suggestion (right arrow accepts), Tab / Shift+Tab cycle matches, tappable suggestion chips */
-const ALIAS={goto:'cd',open:'cd'},ARGP=()=>({cd:inGame?[...Object.keys(Z),...PINS.map(p=>p[0])]:[],theme:[...THEMES,'list'],fly:['seattle','texas','asia']});
+const ALIAS={goto:'cd',open:'cd'},ARGP=()=>({cd:inGame?[...Object.keys(Z),...PINS.map(p=>p[0]),...Object.keys(KRP)]:[],theme:[...THEMES,'list'],fly:['seattle','texas','asia','korea']});
 const cands=v=>{const t=v.replace(/^\s+/,''),sp=t.indexOf(' ');
  if(sp<0){const q=t.toLowerCase();return{pre:'',tail:t,list:[...new Set(Object.keys(CMD))].filter(k=>k.startsWith(q)).sort()}}
  const c=t.slice(0,sp).toLowerCase(),rest=t.slice(sp+1),pool=ARGP()[ALIAS[c]||c]||[];

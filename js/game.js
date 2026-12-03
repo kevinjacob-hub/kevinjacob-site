@@ -1,24 +1,29 @@
 // The 3D map: lenses, pins, driving, theme. Content comes from content.js.
 // Europe and Africa aren't drawn, so everything east of the Atlantic is shifted west by GAP degrees to shrink the ocean in between.
 // X0..X1 is the world's edge: fly off one side and you come in from the other.
-const GAP=55,GT=-42,X0=-205,X1=520,proj=(lo,la)=>[(lo-(lo>0?GAP:0)+96)*2.6,(38-la)*3.2];
+const GAP=55,GT=-42,X0=-205,X1=660,proj=(lo,la)=>[(lo-(lo>0?GAP:0)+96)*2.6,(38-la)*3.2];
 // a lens opens over the state when you drive onto it, and closes when you drive out
 const INS={s:{c:proj(-122.33,47.6),r:30,t:'Seattle, WA',tg:'WA',poly:outer(ST.WA)},t:{c:proj(-96.2,32.2),r:38,t:'Texas',tg:'TX',poly:outer(ST.TX)},
  // the Pearl River Delta is tiny on this map, so it gets a stronger lens (k) that opens over a box around it
- h:{c:proj(113.85,22.7),r:22,k:9,t:'Pearl River Delta',tg:'PRD',poly:[[[112.4,21.5],[115.3,21.5],[115.3,23.9],[112.4,23.9]]]}};
+ h:{c:proj(113.85,22.7),r:22,k:9,t:'Pearl River Delta',tg:'PRD',poly:[[[112.4,21.5],[115.3,21.5],[115.3,23.9],[112.4,23.9]]]},
+ // South Korea is magnified KRK times, so it is by far the biggest lens: a whole country to drive around (js/korea.js)
+ k:{c:proj(KRC[0],KRC[1]),r:KRR,k:KRK,t:'South Korea',tg:'KR',poly:KRMAP.sk}};
 const tile=([c,h,s],auto)=>`<figure class="ph" style="background:linear-gradient(135deg,hsl(${h} 65% 55%),hsl(${h+45} 55% 35%))">${s||auto?`<img src="${s||auto}" alt="${c}" loading="lazy">`:''}<figcaption>${c}</figcaption></figure>`;
-const RK={s:'seattle',t:'texas',h:'pearl-river-delta'};
+const RK={s:'seattle',t:'texas',h:'pearl-river-delta',k:'south-korea'};
 for(const k in Z){const z=Z[k],c=INS[z.i].c;z.p=[c[0]+z.o[0],c[1]+z.o[1]]}
 // a pin that sits under a zoom lens is hidden while the lens is open; pins that fit inside a lens also get a magnified twin there
 const PI=[],PK={},KP=3.75;
 for(const[k,name,kind,lo,la]of PINS){const w=proj(lo,la),q={k,name,kind,w,cov:[],tw:[]};PK[k]=q;
  for(const n in INS){const I=INS[n];if(Math.hypot(w[0]-I.c[0],w[1]-I.c[1])<I.r+1)q.cov.push(n);const K=I.k||KP,o=[(w[0]-I.c[0])*K,(w[1]-I.c[1])*K];if(Math.hypot(o[0],o[1])<I.r-3)q.tw.push({n,o,p:[I.c[0]+o[0],I.c[1]+o[1]]})}}
 const $=s=>document.querySelector(s),css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-let mode='car',tm=1,alt=.15,usT=0,roll=0,poof=null,carM,planeM,shade,GL=false,started=false,inGame=false,R,S,cam,car,gnd,ang=0,sp=0,cur=null,dis=null,raf=0,last=0,fit=()=>{};const keys={},L={land:[],dim:[],accM:[],accL:[],ins:[],stl:[]};
+let KRX=null,mode='car',tm=1,alt=.15,usT=0,roll=0,poof=null,carM,planeM,shade,GL=false,started=false,inGame=false,R,S,cam,car,gnd,ang=0,sp=0,cur=null,dis=null,raf=0,last=0,fit=()=>{};const keys={},L={land:[],dim:[],accM:[],accL:[],ins:[],stl:[]};
 const pip=(x,z,rs)=>{const l=x/2.6-96,lo=l>=GT?l+GAP:l,la=38-z/3.2;return rs.some(r=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const[a,b]=r[i],[d,e]=r[j];if((b>la)!==(e>la)&&lo<(d-a)*(la-b)/(e-b)+a)c=!c}return c})};
 // the car turns into a plane whenever it leaves the US: the lower 48 (from the state shapes) plus Alaska and Hawaii, or an open Seattle/Texas lens
 const US_RINGS=[].concat(...Object.values(ST).map(outer),outer(USX));
-const inUS=(x,z)=>{for(const k of['s','t']){const n=INS[k];if(n.open&&Math.hypot(x-n.c[0],z-n.c[1])<n.r+1)return true}const r=US_RINGS;return pip(x,z,r)||pip(x+1.2,z,r)||pip(x-1.2,z,r)||pip(x,z+1.2,r)||pip(x,z-1.2,r)};
+// China, India and South Korea are landing zones too: the plane turns back into the car over them
+const ASIA_RINGS=[].concat(outer(WLD.China),outer(WLD.India),KRMAP.sk);
+const onLand=(x,z,r)=>pip(x,z,r)||pip(x+1.2,z,r)||pip(x-1.2,z,r)||pip(x,z+1.2,r)||pip(x,z-1.2,r);
+const inUS=(x,z)=>{for(const k of['s','t','h','k']){const n=INS[k];if(n.open&&Math.hypot(x-n.c[0],z-n.c[1])<n.r+1)return true}return onLand(x,z,US_RINGS)||onLand(x,z,ASIA_RINGS)};
 const setMode=(m,instant)=>{if(m===mode&&!instant)return;mode=m;usT=0;tm=instant?1:0;
  if(instant){alt=m==='plane'?7:.15;car.position.y=alt}
  else{const r=new THREE.Mesh(new THREE.RingGeometry(.6,1,28),new THREE.MeshBasicMaterial({color:0xffc857,transparent:true,opacity:.8,side:THREE.DoubleSide}));r.rotation.x=-Math.PI/2;S.add(r);poof={m:r,t:0}}};
@@ -26,7 +31,7 @@ const syncMode=()=>setMode(inUS(car.position.x,car.position.z)?'car':'plane',tru
 // photo grids: images load by file name, missing ones remove themselves, click to enlarge
 const photoGrid=(base,n,alt)=>`<div class="kkp">${Array.from({length:n},(_,i)=>`<figure class="kkph"><img src="${base}${i+1}.jpg" alt="${esc(alt)}, photo ${i+1}" loading="lazy"></figure>`).join('')}</div>`;
 const gals=z=>(z.gal||[]).map(g=>`<p class="sub">// ${g.h}</p>`+(g.kk?kkCarHtml():photoGrid(g.base,g.n,g.alt))).join('');
-const P=$('#panel'),closeP=()=>{P.hidden=true},openP=k=>{const z=Z[k]||REG[k]||CITY[k];$('#pt').textContent='~/'+k;$('#pb').innerHTML=`<p class="d">visitor@${HANDLE}:~$ cat ${k}.md</p><h4>${z.t}</h4><div class="d">${z.sub}</div>`+(z.pics?`<div class="g">${z.pics.map((p,n)=>tile(p,'images/'+k+'-'+(n+1)+'.jpg')).join('')}</div>`:'')+gals(z)+z.html;$('#pb').scrollTop=0;P.hidden=false;kkCarInit($('#pb'))};
+const P=$('#panel'),closeP=()=>{P.hidden=true},openP=k=>{const z=Z[k]||REG[k]||CITY[k]||KRP[k];$('#pt').textContent='~/'+k;$('#pb').innerHTML=`<p class="d">visitor@${HANDLE}:~$ cat ${k}.md</p><h4>${z.t}</h4><div class="d">${z.sub}</div>`+(z.pics?`<div class="g">${z.pics.map((p,n)=>tile(p,'images/'+k+'-'+(n+1)+'.jpg')).join('')}</div>`:'')+gals(z)+z.html;$('#pb').scrollTop=0;P.hidden=false;kkCarInit($('#pb'))};
 $('#pb').addEventListener('error',e=>{const f=e.target.tagName==='IMG'&&e.target.closest('.kkph');if(f)f.remove()},true);
 $('#pb').addEventListener('click',e=>{const f=e.target.closest('.kkph');if(f)f.classList.toggle('big')});
 $('#px').onclick=()=>{dis=cur;closeP()};
@@ -57,6 +62,7 @@ const initGame=()=>{
   const d=new THREE.Mesh(new THREE.CircleGeometry(n.r,64),new THREE.MeshBasicMaterial());d.rotation.x=-Math.PI/2;d.position.y=.15;g.add(d);L.ins.push(d);
   const rg=new THREE.Mesh(new THREE.RingGeometry(n.r-.5,n.r,64),new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));rg.rotation.x=-Math.PI/2;rg.position.y=.2;g.add(rg);L.accM.push(rg);
   lab(n.t,g,0,9,-n.r+4,1.3);n.tag=lab(n.tg,S,n.c[0],3,n.c[1],.7)}
+ KRX=buildKorea({THREE,S,g:INS.k.g,M,box,cyl,L,proj,c:INS.k.c});
  car=new THREE.Group();carM=new THREE.Group();car.add(carM);box(2,.7,3.6,0xffc857,0,.7,0,carM);box(1.7,.6,1.7,0xf4ecd8,0,1.3,-.2,carM);box(.5,.2,.1,0xffffff,.6,.75,1.8,carM);box(.5,.2,.1,0xffffff,-.6,.75,1.8,carM);
  [[-1,1.3],[1,1.3],[-1,-1.3],[1,-1.3]].forEach(([x,z])=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,.4,12),M(0x1a1a1a));w.rotation.z=Math.PI/2;w.position.set(x,.45,z);carM.add(w)});car.position.set(-28,.15,2);ang=-Math.PI/2;S.add(car);
  // the plane the car turns into outside the US: same yellow and cream, nose along +z
@@ -101,7 +107,7 @@ const loop=t=>{raf=requestAnimationFrame(loop);const dt=Math.min((t-last)/1000,.
  const fx=Math.sin(ang),fz=Math.cos(ang);let px=car.position.x+fx*sp*dt;const pz=car.position.z+fz*sp*dt;
  // the world wraps at the date line: fly off one edge and you come in from the other
  if(px<X0){px+=X1-X0;cam.position.x+=X1-X0}else if(px>X1){px-=X1-X0;cam.position.x-=X1-X0}
- car.position.x=px;car.position.z=Math.max(-145,Math.min(300,pz));if(car.position.z!==pz)sp*=.6;
+ car.position.x=px;car.position.z=Math.max(-215,Math.min(300,pz));if(car.position.z!==pz)sp*=.6;
  const want=inUS(car.position.x,car.position.z)?'car':'plane';if(want!==mode){usT+=dt;if(usT>.3)setMode(want)}else usT=0;
  tm=Math.min(1,tm+dt*2.2);alt+=((mode==='plane'?7:.15)-alt)*Math.min(1,2.5*dt);car.position.y=alt;
  const sC=mode==='car'?tm:Math.max(0,1-tm*3),sP=mode==='plane'?tm:Math.max(0,1-tm*3);
@@ -111,8 +117,10 @@ const loop=t=>{raf=requestAnimationFrame(loop);const dt=Math.min((t-last)/1000,.
  if(poof){poof.t+=dt*1.8;poof.m.scale.setScalar(1+poof.t*10);poof.m.material.opacity=.8*Math.max(0,1-poof.t);poof.m.position.set(car.position.x,alt+.6,car.position.z);if(poof.t>=1){S.remove(poof.m);poof=null}}
  car.rotation.y=ang;cam.position.lerp(new THREE.Vector3(car.position.x-fx*(pl?20:13),alt+10,car.position.z-fz*(pl?20:13)),Math.min(1,4*dt));cam.lookAt(car.position.x+fx*4,alt*.55,car.position.z+fz*4);
  for(const k in INS){const n=INS[k],x=car.position.x,z=car.position.z;const was=n.open;if(pip(x,z,n.poly))n.open=true;else if(Math.hypot(x-n.c[0],z-n.c[1])>n.r+1)n.open=false;if(n.open!==was){if(n.open){if(!cur)openP(RK[k])}else closeP()}
-  n.s+=((n.open?1:0)-n.s)*Math.min(1,4*dt);n.g.visible=n.s>.02;n.g.scale.setScalar(Math.max(n.s,.001));n.tag.visible=!n.g.visible}
+  n.s+=((n.open?1:0)-n.s)*Math.min(1,4*dt);n.g.visible=n.s>.02;n.g.scale.setScalar(Math.max(n.s,.001));n.tag.visible=!n.g.visible&&!(k!=='k'&&INS.k.s>.3&&Math.hypot(n.c[0]-INS.k.c[0],n.c[1]-INS.k.c[1])<INS.k.r)}
+ if(KRX&&INS.k.s>.02){KRX.update(car.position.x,car.position.z,t,INS.k.s);KRX.pulse(t,cur)}
  let hit=null;for(const k in Z){const z=Z[k];if(INS[z.i].s<.9)continue;z.ring.scale.setScalar(1+.06*Math.sin(t/250)*(k===cur?2:1));if(Math.hypot(car.position.x-z.p[0],car.position.z-z.p[1])<5)hit=k}
+ if(!hit&&KRX&&INS.k.s>=.9){const h=KRX.hit(car.position.x,car.position.z);if(h)hit=h}
  let bi=null,bd=12,hp=null;for(const i of PI){const on=i.n?INS[i.n].s>=.9:!i.q.cov.some(c=>INS[c].s>.5);if(!i.n)i.g.visible=on;i.lb.visible=false;if(!on)continue;const d=Math.hypot(car.position.x-i.p[0],car.position.z-i.p[1]);if(d<bd){bd=d;bi=i}if(i.q.kind==='c'&&d<i.hr&&!hit){hit=i.q.k;hp=i}}
  if(hp||bi)(hp||bi).lb.visible=true;
  if(hit!==cur){cur=hit;if(!hit){dis=null;closeP()}else if(hit!==dis)openP(hit)}
@@ -121,6 +129,9 @@ const loop=t=>{raf=requestAnimationFrame(loop);const dt=Math.min((t-last)/1000,.
 const go=k=>{const z=Z[k],n=INS[z.i];n.open=true;n.s=1;n.g.visible=true;n.g.scale.setScalar(1);n.tag.visible=false;
  const vx=n.c[0]-z.p[0],vz=n.c[1]-z.p[1],l=Math.hypot(vx,vz);car.position.set(z.p[0]+vx/l*3.5,.15,z.p[1]+vz/l*3.5);ang=Math.atan2(-vx,-vz);sp=0;cur=k;dis=null;syncMode();openP(k)};
 const fly=k=>{const n=INS[k];car.position.set(n.c[0],.15,n.c[1]+(k==='s'?4:0));ang=Math.PI;sp=0;cur=null;dis=null;syncMode();closeP()};
+const openK=()=>{const n=INS.k;n.open=true;n.s=1;n.g.visible=true;n.g.scale.setScalar(1);n.tag.visible=false};
+const flyKorea=()=>{openK();car.position.set(INS.k.c[0],.15,INS.k.c[1]+6);ang=Math.PI;sp=0;cur=null;dis=null;syncMode();openP('south-korea')};
+const goK=k=>{const p=KRX.pos(k);openK();car.position.set(p[0],.15,p[1]+8);ang=Math.PI;sp=0;cur=k;dis=null;syncMode();openP(k)};
 const flyAsia=()=>{const p=proj(90,26);car.position.set(p[0],7,p[1]);ang=Math.PI/2;sp=0;cur=null;dis=null;syncMode();closeP()};
 const goPin=k=>{const q=PK[k],c=q.kind==='c'?2:4;for(const n of Object.values(INS)){n.open=false;n.s=0;n.g.visible=false;n.tag.visible=true}
  if(q.tw.length){const t=q.tw[0],n=INS[t.n];n.open=true;n.s=1;n.g.visible=true;n.g.scale.setScalar(1);n.tag.visible=false;car.position.set(t.p[0],.15,t.p[1]+c)}

@@ -11,6 +11,12 @@ A static site: a terminal-style landing page plus a drivable 3D map (three.js fr
 ## Run locally
 Open `index.html` in a browser, or run `python3 -m http.server` in this folder.
 
+## The road-trip map: South Korea
+The car lands (turns from plane to car) over the US, China, India and South Korea. Driving onto South Korea opens a big zoom lens, 16x magnified, so the whole country is drivable. `fly korea` or the `korea` button jumps there, and `cd <landmark>` goes straight to one (type `pins` for the list).
+- `js/korea.js` holds the country outline (Natural Earth 50m), the 15 landmark models, the Hangul signs, roads, mountains and trees. Add a landmark by adding a row to `KRL` and a model to `MODEL`, then a box for it in `KRP` in `js/content.js`.
+- The text in `KRP` and `REG['south-korea']` (in `js/content.js`) is what shows in the info box. Edit it freely, Hangul included.
+- Terminal extras: `안녕` / `annyeong` (hello) and `hangul` (the alphabet cheat sheet).
+
 ## Kevin's Korner RSVPs
 Sign-ups are emailed through FormSubmit (`KK.endpoint` in `js/content.js`). After the site is live, submit one test RSVP and click the activation link FormSubmit emails you. This is a one-time step. Afterward you can swap the endpoint to the private ID FormSubmit gives you, so your email address stays out of the page.
 
