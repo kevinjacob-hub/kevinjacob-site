@@ -15,21 +15,20 @@ const WAL=[
  ['space-needle','needle',null,null,-6,-14,'Space Needle',0xd9534f,19],
  ['pike-place','market',null,null,0,6,'Pike Place Market',0xc0392b,9],
  ['great-wheel','wheel',null,null,-15,17,'Seattle Great Wheel',0x4da3d9,14],
- ['smith-tower','smith',null,null,6,29,'Smith Tower',0x3d9c8f,21],
+ ['capitol-hill','caphill',null,null,22,-1,'Capitol Hill',0xe0457b,12],
  ['fremont-troll','troll',null,null,-14,-35,'Fremont Troll',0x7d8a74,9],
  ['gas-works','gasworks',null,null,14,-36,'Gas Works Park',0x9b4a33,10],
  ['rainier','rainier',-121.76,46.85,2,14,'Mount Rainier',0xdfe8f0,42],
  ['st-helens','sthelens',-122.18,46.2,0,0,'Mount St. Helens',0xb9806a,24],
  ['baker','baker',-121.84,48.78,0,0,'Mount Baker',0xdfe8f0,30],
- ['hoh','hoh',-123.93,47.86,-9,2,'Hoh Rain Forest',0x2f9a5a,14],
+ ['quinault','hoh',-123.85,47.47,0,0,'Quinault Rain Forest',0x2f9a5a,14],
  ['snoqualmie','falls',-121.84,47.54,6,0,'Snoqualmie Falls',0x4da3d9,12],
  ['leavenworth','bavaria',-120.66,47.6,0,0,'Leavenworth',0xb03a2e,10],
  ['deception','dpbridge',-122.65,48.41,-6,-6,'Deception Pass Bridge',0x6a8cff,10],
  ['spokane','spokane',-117.42,47.66,-4,-4,'Riverfront Park, Spokane',0xd9534f,12],
  ['tacoma','dome',-122.43,47.24,0,0,'Tacoma Dome',0xb07a43,12],
- ['coulee','dam',-118.98,47.96,0,-8,'Grand Coulee Dam',0xc9ccd1,12],
- ['palouse','palouse',-118.22,46.66,0,0,'Palouse Falls',0xe8b04a,10],
- ['cape','lighthouse',-124.05,46.28,6,0,'Cape Disappointment',0xffffff,13]];
+ ['enchantments','granite',-120.8,47.48,0,0,'The Enchantments',0xe8b04a,16],
+ ['north-cascades','spires',-121.1,48.55,0,0,'North Cascades',0xdfe8f0,24]];
 // cities get a sign: [name, tagline, lon, lat, ox, oz]
 const WACITY=[['Tacoma','City of Destiny',-122.4443,47.2529,14,12],['Everett','',-122.2021,47.979,0,0],['Olympia','the state capital',-122.9007,47.0379,0,0],
  ['Bellingham','',-122.4787,48.7519,0,0],['Mount Vernon','',-122.3341,48.4201,0,0],['Port Angeles','',-123.4307,48.1181,0,0],['Forks','',-124.3855,47.9504,0,0],
@@ -132,8 +131,6 @@ const buildWash=X=>{
   wheel:m=>{const w=mesh(new T.TorusGeometry(5.4,.2,6,40),M(0xf4f4f4),0,6.2,0,m);for(let i=0;i<8;i++){const sp=box(.1,10.6,.1,0xdfe3e8,0,6.2,0,m);sp.rotation.z=i*Math.PI/8}
    for(let i=0;i<14;i++){const a=i/14*Math.PI*2;box(.8,.7,.6,[0x4da3d9,0xf4f4f4][i%2],Math.cos(a)*5.4,6.2+Math.sin(a)*5.4,0,m)}
    [-1.6,1.6].forEach(x=>{const l=box(.4,6.4,.4,0x9aa3ab,x,3.2,0,m);l.rotation.z=-x*.12});box(5,.5,2.2,0x777c84,0,.25,0,m);return{solid:[[-2.6,2.6,-1.1,1.1]]}},
-  smith:m=>{box(4.8,6,4.8,0xf3ead7,0,3,0,m);box(4,6,4,0xf3ead7,0,9,0,m);box(3.2,5,3.2,0xf3ead7,0,14.5,0,m);cone(2.4,3.4,0x3d9c8f,0,18.7,0,m);
-   for(let i=0;i<4;i++)[-1,1].forEach(s=>{box(.5,1,.1,0x56606b,-1.5+i*1,3.4,s*2.45,m);box(.5,1,.1,0x56606b,-1.5+i*1,9.4,s*2.05,m)});},
   troll:m=>{box(5,8.5,3,0x9a9a94,0,4.25,-3,m);box(11,.7,3.4,0x9a9a94,0,8.6,-3,m);ball(2.2,0x7d8a74,0,1.8,-.4,m);ball(1.5,0x7d8a74,0,3.3,1.1,m);ball(.34,0xffffff,-.5,3.5,2.3,m);ball(.14,0x111111,-.5,3.5,2.6,m);ball(.34,0xffffff,.5,3.5,2.3,m);ball(.14,0x111111,.5,3.5,2.6,m);ball(.32,0x6f7c67,0,3.1,2.5,m);
    ball(1.1,0x7d8a74,3,1.2,1.6,m);box(1.8,.7,1,0x6bb6e8,3,2.2,2.7,m);box(1,.5,.9,0x6bb6e8,3,2.75,2.7,m);[-.7,.7].forEach(x=>ball(.25,0x1b1b1b,3+x,1.9,3.2,m))},
   gasworks:m=>{[[-2.5,-1,.7,7],[-.6,-1.6,.6,6],[1.4,-1,.7,7.4],[3.2,-1.6,.55,5.6]].forEach(([x,z,r,h])=>cyl(r,r,h,0x9b4a33,x,h/2,z,m,10));box(7.6,.35,.35,0x6f3a2c,.5,4.4,-1.3,m);box(.3,3,.3,0x6f3a2c,-1,2.2,.3,m);
@@ -151,9 +148,21 @@ const buildWash=X=>{
   spokane:m=>{box(2.4,9,2.4,0xa0442f,-4.5,4.5,0,m);cone(1.9,2.6,0x3a3f4a,-4.5,10.3,0,m);[[0,1.25,0],[Math.PI/2,0,1.25]].forEach(([r,z,x])=>{[-1,1].forEach(s=>{const f=box(1.4,1.4,.1,0xfff2c0,-4.5+(x?s*1.22:0),7.4,(z?s*1.22:0),m);if(x)f.rotation.y=Math.PI/2})});
    [[2,0],[5.8,-2.2],[5.8,2.2]].forEach(([x,z])=>cone(3,4.2,0xf6f6f6,x,2.1,z,m,6));box(1.5,.5,.9,0xd23a2e,-1,.5,5,m);box(.1,.8,1.1,0xd23a2e,-1.6,.9,5,m);return{solid:[[-5.7,-3.3,-1.2,1.2],[-1,9,-5,5]]}},
   dome:m=>{mesh(new T.SphereGeometry(7,26,12,0,Math.PI*2,0,Math.PI/2),M(0xb07a43),0,.4,0,m);cyl(7.1,7.1,.6,0x8a5e30,0,.3,0,m,26);for(let i=0;i<8;i++){const r=mesh(new T.TorusGeometry(6.9,.07,4,24,Math.PI),M(0x8a5e30),0,.4,0,m);r.rotation.y=i*Math.PI/8}return{r:7}},
-  dam:m=>{box(27,9,3.4,0xc9ccd1,0,4.5,0,m);for(let i=-3;i<=3;i++)box(.9,7,.25,0xeaf6ff,i*2.6,3.6,1.8,m);soft(box(27,.1,12,0x4da3d9,0,.2,-8,m));box(9,3.4,4,0xaab4bd,-7,1.7,4.6,m);return{solid:[[-13.5,13.5,-1.7,1.7],[-11.5,-2.5,2.6,6.6]]}},
-  palouse:m=>{box(5,6,9,0x7b5a3a,-4.2,3,-1,m);box(5,6,9,0x7b5a3a,4.2,3,-1,m);box(2.6,5.2,.6,0xeaf6ff,0,2.9,-5.2,m);soft(cyl(3,3,.12,0x4da3d9,0,.2,-1,m,20));return{solid:[[-6.7,-1.7,-5.5,3.5],[1.7,6.7,-5.5,3.5]]}},
-  lighthouse:m=>{box(6,2.2,6,0x7d8a76,0,1.1,0,m);cyl(.8,1.3,7,0xf4f4f4,0,5.7,0,m,16);cyl(1.1,1.1,1,0x222831,0,9.7,0,m,12);cone(1.3,1.2,0xb03a2e,0,10.8,0,m,12);return{r:3.6}}};
+  caphill:m=>{const C=[0xe53935,0xfb8c00,0xfdd835,0x43a047,0x1e88e5,0x8e24aa];C.forEach((c,i)=>box(.9,.1,8,c,-2.25+i*.9,.12,0,m));
+   box(4.2,6.5,4,0xc9a27e,-6,3.25,-4,m);box(4.2,9,4,0x8a6f9e,6.5,4.5,-4,m);box(4,5,4,0xd98e6a,-6,2.5,5,m);
+   [[-6,-4],[6.5,-4],[-6,5]].forEach(([x,z])=>[0,1,2].forEach(k=>box(.9,.9,.1,0xfff3b0,x-1+k*1,2.4+(z<0?1.8:0),z+2.05,m)));
+   cyl(.15,.15,3,0x333333,3.2,1.5,3,m,6);ball(.5,0xffffff,3.2,3.2,3,m);
+   [[3.5,7],[6.5,5.5],[-1,8]].forEach(([x,z])=>{cyl(.3,.4,2.4,0x6b4f2f,x,1.2,z,m,6);ball(1.4,0x4fae5c,x,3.3,z,m)});
+   return{solid:[[-8.1,-3.9,-6,-2],[4.4,8.6,-6,-2],[-8,-4,3,7]]}},
+  granite:m=>{[[-4,-2,5,3,18],[1,-3,4,2.6,22],[5,1,3.4,2.2,15],[-2,3,3,2,13],[7,-4,3,2,12]].forEach(([x,z,w0,r,h])=>{const c=cone(r*1.3,h,0x9a9a96,x,h/2,z,m,5);if(c&&c.rotation)c.rotation.y=x});
+   cone(1.6,5,0xf4f4f4,1,19.5,-3,m,5);
+   soft(cyl(3.4,3.4,.12,0x4da3d9,-1.5,.2,7.5,m,20));
+   [[-6,6],[-4.5,8.5],[3.5,7],[5,5],[-7.5,2]].forEach(([x,z])=>{cyl(.25,.3,2,0x6b4f2f,x,1,z,m,6);cone(1.2,3.4,0xe8b04a,x,3.6,z,m,8)});
+   return{solid:[[-7,-1,-4.5,-1],[-1.5,3.5,-5.5,-.5],[2.5,7.5,-1,3.2],[-4.2,.2,.8,5],[5,9,-6,-2]]}},
+  spires:m=>{[[-5,-1,16,3.2],[0,-4,22,3.8],[5,0,17,3],[-1,3,12,2.6],[8,-4,13,2.6]].forEach(([x,z,h,r])=>{cone(r,h,0x7e8791,x,h/2,z,m,5);cone(r*.55,h*.3,0xf4f4f4,x,h*.86,z,m,5)});
+   soft(cyl(3.2,3.2,.12,0x4da3d9,-2,.2,7,m,20));
+   [[-6,5],[3,8],[6,6],[-5,9]].forEach(([x,z])=>{cyl(.25,.3,2,0x6b4f2f,x,1,z,m,6);cone(1.3,3.6,0x2f7a3f,x,3.8,z,m,8)});
+   return{solid:[[-8,-2,-4,2],[-3,3,-7,-1],[2.5,7.5,-3,3],[-3.6,.6,1.2,5],[5.5,10.5,-6.5,-1.5]]}}};
  // ---- place the landmarks: model + ring + sign ----
  // The models are built first at the origin, then each one is dropped where it fits: at its real location if that is clear, otherwise the nearest clear spot (off the roads, clear of the other landmarks and of the inset).
  const insetBox=(x,z,e)=>x>A[0]+PL[0]-e&&x<A[0]+PL[1]+e&&z>A[1]+PL[2]-e&&z<A[1]+PL[3]+e;

@@ -17,7 +17,7 @@ for(const k in Z){const z=Z[k],c=INS[z.i].c;z.p=[c[0]+z.o[0],c[1]+z.o[1]]}
 // a pin that sits under a zoom lens is hidden while the lens is open; pins that fit inside a lens also get a magnified twin there
 const PI=[],PK={},KP=3.75;
 for(const[k,name,kind,lo,la]of PINS){const w=proj(lo,la),q={k,name,kind,w,cov:[],tw:[]};PK[k]=q;
- for(const n in INS){const I=INS[n];if(Math.hypot(w[0]-I.c[0],w[1]-I.c[1])<I.r+1)q.cov.push(n);const K=I.k||KP,o=n==='s'?waWarp(lo,la):[(w[0]-I.c[0])*K,(w[1]-I.c[1])*K];if(Math.hypot(o[0],o[1])<I.r-3)q.tw.push({n,o,p:[I.c[0]+o[0],I.c[1]+o[1]]})}}
+ for(const n in INS){const I=INS[n];if(Math.hypot(w[0]-I.c[0],w[1]-I.c[1])<I.r+1)q.cov.push(n);const K=I.k||KP,o=n==='s'?waWarp(lo,la):[(w[0]-I.c[0])*K,(w[1]-I.c[1])*K];if(!(n==='s'&&WAP[k])&&Math.hypot(o[0],o[1])<I.r-3)q.tw.push({n,o,p:[I.c[0]+o[0],I.c[1]+o[1]]})}}
 const $=s=>document.querySelector(s),css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 let KRX=null,WAX=null,mode='car',tm=1,alt=.15,usT=0,roll=0,poof=null,carM,planeM,shade,GL=false,started=false,inGame=false,R,S,cam,car,gnd,ang=0,sp=0,cur=null,dis=null,raf=0,last=0,fit=()=>{};const keys={},L={land:[],dim:[],accM:[],accL:[],ins:[],stl:[]};
 const pip=(x,z,rs)=>{const l=x/2.6-96,lo=l>=GT?l+GAP:l,la=38-z/3.2;return rs.some(r=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const[a,b]=r[i],[d,e]=r[j];if((b>la)!==(e>la)&&lo<(d-a)*(la-b)/(e-b)+a)c=!c}return c})};
