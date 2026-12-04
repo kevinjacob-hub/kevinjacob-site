@@ -1,7 +1,7 @@
 /* Shared room shell for the live party games (Guess the Thing, Wavelength).
    Handles: host/join screens, QR + room code lobby, player list, reconnecting, closing the room.
    Each game supplies a config with its own settings, host screen and phone screen. */
-import{backend,createRoom,joinRoom,closeRoom,leaveRoom,normCode,timeout}from'./net.js';
+import{backend,createRoom,joinRoom,rejoin,watchConnection,closeRoom,leaveRoom,normCode,timeout}from'./net.js';
 export const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 export const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 export const rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
@@ -40,10 +40,10 @@ export async function run(cfg){
   stop(punsubs);Object.assign(P,{settings:{},players:null,status:null,pub:{},secret:null,reveal:null,input:null,guess:null,vote:null});
   $('#pbody').dataset.k='';
   $('#pview').hidden=false;$('#hpwrap').hidden=true;
-  const r='rooms/'+code+'/',h=e=>{if(e&&e.denied&&role==='player')gone('the room was closed, or you were removed.');else fail(e)};
+  const r='rooms/'+code+'/',h=e=>{if(e&&e.denied&&role==='player')lost('the room was closed, or you were removed.',true);else fail(e)};
   const on=(p,f)=>punsubs.push(B.on(r+p,v=>{f(v);renderPlayer()},h));
-  on('players',v=>{P.players=v||{};if(role==='player'&&v&&!v[B.uid]&&P.status)gone('you were removed from the room.')});
-  on('status',v=>{P.status=v;if(v===null&&P.players!==null&&role==='player')gone('the host closed the room.')});
+  on('players',v=>{P.players=v||{};if(role==='player'&&v&&!v[B.uid]&&P.status)lost('you were removed from the room.')});
+  on('status',v=>{P.status=v;if(v===null&&P.players!==null&&role==='player')lost('the host closed the room.')});
   on('public',v=>{P.pub=v||{}});
   on('settings',v=>{P.settings=v||{}});
   on('secret/'+B.uid,v=>{P.secret=v});
@@ -51,6 +51,16 @@ export async function run(cfg){
   on('inputs/'+B.uid,v=>{P.input=v});
   on('guesses/'+B.uid,v=>{P.guess=v});
   on('votes/'+B.uid,v=>{P.vote=v});
+ }
+ /* A missing record or a refused read is not proof you were thrown out: it can be a dropped connection. Try to put yourself back; only leave if the room is really gone. */
+ let heals=[];
+ async function lost(msg,remount){
+  if(role!=='player'||!code)return;
+  const now=Date.now();heals=heals.filter(t=>now-t<30000);
+  if(heals.length>=3){gone(msg);return}
+  heals.push(now);
+  const name=cleanName(ls.get(NAMEKEY)||'')||(P.players&&P.players[B.uid]&&P.players[B.uid].name)||'player';
+  try{await timeout(rejoin(code,name),8000);if(remount)mountPlayer()}catch(e){if(e&&e.denied||e&&e.noRoom)gone(msg)}
  }
  function gone(msg){stop(unsubs);stop(punsubs);ls.del(SKEY);code=null;role=null;$('#pview').hidden=true;$('#hpwrap').hidden=false;show('home');fail(new Error(msg))}
  function renderPlayer(){
@@ -86,13 +96,19 @@ export async function run(cfg){
   renderHost();
  }
  let hostBusy=false;
+ /* people who rejoin from another browser leave an offline copy of their name behind. drop offline entries that share a name with someone online. */
+ async function cleanGhosts(){
+  const names=new Set(Object.values(H.PL).filter(p=>p.on!==false).map(p=>String(p.name).toLowerCase()));
+  const ghosts=Object.keys(H.PL).filter(u=>H.PL[u].on===false&&names.has(String(H.PL[u].name).toLowerCase()));
+  await Promise.all(ghosts.map(u=>B.remove('rooms/'+code+'/players/'+u).catch(()=>{})));
+ }
  function renderHost(){
   if(role!=='host'||!code)return;
   if($('#hsetup').hidden===false)return;
   const ids=Object.keys(H.PL);
   if(H.STATUS==='lobby'||H.STATUS===null){
    show('hlobby');
-   $('#plist').innerHTML=ids.map(u=>'<li><span class="'+(H.PL[u].on===false?'d':'u')+'">●</span> '+esc(H.PL[u].name)+(u===B.uid?' <span class="d">(you)</span>':'')+(cfg.lobbyTag?cfg.lobbyTag(H,u):'')+'</li>').join('')||'<li class="d">nobody yet</li>';
+   $('#plist').innerHTML=ids.map(u=>'<li><span class="'+(H.PL[u].on===false?'d':'u')+'">●</span> '+esc(H.PL[u].name)+(u===B.uid?' <span class="d">(you)</span>':'')+(cfg.lobbyTag?cfg.lobbyTag(H,u):'')+(H.PL[u].on===false?' <button class="rm" data-rm="'+esc(u)+'" aria-label="Remove '+esc(H.PL[u].name)+'" title="gone offline: remove">✕</button>':'')+'</li>').join('')||'<li class="d">nobody yet</li>';
    const c=cfg.canStart(H);$('#start').disabled=!c.ok;$('#need').hidden=c.ok&&!c.msg;$('#need').textContent=c.msg||'';
    $('#start').textContent=cfg.startLabel||'start';
    $('#hpwrap').hidden=!!H.PL[B.uid];
@@ -103,7 +119,7 @@ export async function run(cfg){
  }
  async function startGame(){
   if(hostBusy)return;hostBusy=true;clearErr();
-  try{await cfg.start(H)}catch(e){fail(e)}finally{hostBusy=false}
+  try{await cleanGhosts();await cfg.start(H)}catch(e){fail(e)}finally{hostBusy=false}
  }
  async function closeIt(){
   if(!confirm('Close the room? Everyone will be disconnected.'))return;
@@ -125,6 +141,7 @@ export async function run(cfg){
   $('#jgo').onclick=()=>joinFlow(normCode($('#jc').value),cleanName($('#jn').value));
   $('#jn').onkeydown=$('#jc').onkeydown=e=>{if(e.key==='Enter')$('#jgo').click()};
   $('#start').onclick=startGame;
+  $('#plist').onclick=e=>{const b=e.target.closest('[data-rm]');if(b&&H.PL[b.dataset.rm]&&H.PL[b.dataset.rm].on===false)B.remove('rooms/'+code+'/players/'+b.dataset.rm).catch(fail)};
   $('#hset').onclick=()=>{renderSetup();show('hsetup')};
   $('#close1').onclick=$('#close2').onclick=closeIt;
   $('#hbody').onclick=e=>{const b=e.target.closest('[data-act]');if(b&&cfg.hostClick)Promise.resolve(cfg.hostClick(b.dataset.act,b,H)).catch(fail)};
@@ -155,6 +172,7 @@ export async function run(cfg){
  async function init(){
   wire();
   try{B=await timeout(backend())}catch(e){fail(e);return}
+  watchConnection(B);
   const m=/[#&]j=([A-Za-z]{4})/.exec(location.hash);
   if(m){
    const c=normCode(m[1]),saved=ls.get(SKEY);

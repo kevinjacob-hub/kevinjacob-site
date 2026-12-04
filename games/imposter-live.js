@@ -1,6 +1,6 @@
 /* Guess the Imposter, live version. The host creates a room; everyone else joins on their own phone
    with one QR code or a 4-letter code. Each phone only ever receives its own card. */
-import{backend,createRoom,joinRoom,closeRoom,leaveRoom,normCode,timeout}from'./net.js';
+import{backend,createRoom,joinRoom,rejoin,watchConnection,closeRoom,leaveRoom,normCode,timeout}from'./net.js';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const N=x=>Number(x)||0;
@@ -50,9 +50,9 @@ const P={players:null,status:null,pub:{},secret:null,reveal:null,vote:null,myGue
 function mountPlayer(){
  stop(punsubs);Object.assign(P,{players:null,status:null,pub:{},secret:null,reveal:null,vote:null,myGuess:null,gKey:null,cardKey:null,seenSent:null});
  $('#pview').hidden=false;$('#hpwrap').hidden=true;
- const r='rooms/'+code+'/',h=e=>{if(e&&e.denied&&role==='player')gone('the room was closed, or you were removed.');else fail(e)};
- punsubs.push(B.on(r+'players',v=>{P.players=v||{};if(role==='player'&&v&&!v[B.uid]&&P.status)gone('you were removed from the room.');renderPlayer()},h));
- punsubs.push(B.on(r+'status',v=>{P.status=v;if(v===null&&P.players!==null&&role==='player')gone('the host closed the room.');renderPlayer()},h));
+ const r='rooms/'+code+'/',h=e=>{if(e&&e.denied&&role==='player')lost('the room was closed, or you were removed.',true);else fail(e)};
+ punsubs.push(B.on(r+'players',v=>{P.players=v||{};if(role==='player'&&v&&!v[B.uid]&&P.status)lost('you were removed from the room.');renderPlayer()},h));
+ punsubs.push(B.on(r+'status',v=>{P.status=v;if(v===null&&P.players!==null&&role==='player')lost('the host closed the room.');renderPlayer()},h));
  punsubs.push(B.on(r+'public',v=>{P.pub=v||{};renderPlayer()},h));
  punsubs.push(B.on(r+'secret/'+B.uid,v=>{P.secret=v;renderPlayer()},h));
  punsubs.push(B.on(r+'reveal',v=>{P.reveal=v;renderPlayer()},h));
@@ -60,6 +60,16 @@ function mountPlayer(){
  punsubs.push(B.on(r+'inputs/'+B.uid,v=>{P.myGuess=v;renderPlayer()},h));
 }
 
+/* A missing record or a refused read is not proof you were thrown out: it can be a dropped connection. Put yourself back; only leave if the room is really gone. */
+let heals=[];
+async function lost(msg,remount){
+ if(role!=='player'||!code)return;
+ const now=Date.now();heals=heals.filter(t=>now-t<30000);
+ if(heals.length>=3){gone(msg);return}
+ heals.push(now);
+ const name=cleanName(ls.get(NAMEKEY)||'')||(P.players&&P.players[B.uid]&&P.players[B.uid].name)||'player';
+ try{await timeout(rejoin(code,name),8000);if(remount)mountPlayer()}catch(e){if(e&&e.denied||e&&e.noRoom)gone(msg)}
+}
 function gone(msg){stop(unsubs);stop(punsubs);ls.del(SKEY);code=null;role=null;$('#pview').hidden=true;$('#hpwrap').hidden=false;show('home');fail(new Error(msg))}
 
 function renderPlayer(){
@@ -96,14 +106,15 @@ function renderPlayer(){
 
 function renderVote(){
  if($('#pvote').hidden)return;
- const others=Object.entries(P.players||{}).filter(([u])=>u!==B.uid);
+ const cand=P.pub&&P.pub.cand,others=Object.entries(cand||Object.fromEntries(Object.entries(P.players||{}).map(([u,p])=>[u,p.name]))).filter(([u])=>u!==B.uid).map(([u,n])=>[u,{name:n}]);
  $('#pvlist').innerHTML=others.map(([u,p])=>'<button class="tp" data-u="'+esc(u)+'" aria-pressed="'+(P.vote===u)+'">'+esc(p.name)+'</button>').join('');
- $('#pvnote').textContent=P.vote&&P.players[P.vote]?'You voted for '+P.players[P.vote].name+'. You can change your vote until the host reveals.':'Pick who you think the imposter is.';
+ const vn=P.vote&&((P.pub.cand&&P.pub.cand[P.vote])||(P.players[P.vote]&&P.players[P.vote].name));
+ $('#pvnote').textContent=P.voteState==='fail'?'Your vote didn’t send. Check your connection and tap again.':P.voteState==='sending'?'Sending your vote...':vn?'Vote locked in for '+vn+'. You can change it until the host reveals.':'Pick who you think the imposter is.';
 }
 
 /* the imposter's last chance: after the vote the imposters are named, and they get one guess at the word (said out loud or typed) before it is shown */
 const norm=x=>{x=String(x||'').toLowerCase().replace(/[^a-z0-9\u3131-\u318e\uac00-\ud7a3]/g,'');return x.length>3?x.replace(/s$/,''):x};
-const tallyHtml=r=>(r.tally&&r.tally.length?'<p>Most votes: <b class="a">'+esc(r.top.join(', ')||'nobody')+'</b> '+(r.top.length?(r.caught?'— caught an imposter!':'— not an imposter.'):'')+'</p><ul class="log">'+r.tally.map(t=>'<li>'+esc(t.n)+' <span class="d">'+N(t.c)+' vote'+(N(t.c)>1?'s':'')+'</span></li>').join('')+'</ul>':'<p class="d">nobody voted.</p>');
+const tallyHtml=r=>(r.of?'<p class="d">'+N(r.n)+' of '+N(r.of)+' players voted'+(r.missing&&r.missing.length?' (not in: '+esc(r.missing.join(', '))+')':'')+'.</p>':'')+(r.tally&&r.tally.length?'<p>Most votes: <b class="a">'+esc(r.top.join(', ')||'nobody')+'</b> '+(r.top.length?(r.caught?'— caught an imposter!':'— not an imposter.'):'')+'</p><ul class="log">'+r.tally.map(t=>'<li>'+esc(t.n)+' <span class="d">'+N(t.c)+' vote'+(N(t.c)>1?'s':'')+'</span></li>').join('')+'</ul>':'<p class="d">nobody voted.</p>');
 const guessHtml=(g,mine,sent)=>{const many=g.imps.length>1;
  return'<h2>the vote is in</h2><p>'+(many?'The imposters were':'The imposter was')+' <b class="a">'+esc(g.imps.join(', '))+'</b>.</p>'+tallyHtml(g)+
  (mine?'<h2>your last chance</h2><p>Guess the word. <b>Say it out loud</b> and the group will check it, or type it here. You get one guess.</p><input type="text" id="pgin" maxlength="40" autocomplete="off" placeholder="the word (optional)" aria-label="Your guess at the word" value="'+esc(sent||'')+'"><p><button class="btn big" data-act="sendguess">'+(sent?'update my guess':'send my guess')+'</button></p>'+(sent?'<p class="d">Guess sent: <b>'+esc(sent)+'</b>. You can still say it out loud.</p>':'')
@@ -163,7 +174,7 @@ function renderHost(){
  const ids=Object.keys(PL),online=ids.filter(u=>PL[u].on!==false);
  if(STATUS==='lobby'||STATUS===null){
   show('hlobby');
-  $('#plist').innerHTML=ids.map(u=>'<li><span class="'+(PL[u].on===false?'d':'u')+'">●</span> '+esc(PL[u].name)+(u===B.uid?' <span class="d">(you)</span>':'')+'</li>').join('')||'<li class="d">nobody yet</li>';
+  $('#plist').innerHTML=ids.map(u=>'<li><span class="'+(PL[u].on===false?'d':'u')+'">●</span> '+esc(PL[u].name)+(u===B.uid?' <span class="d">(you)</span>':'')+(PL[u].on===false?' <button class="rm" data-rm="'+esc(u)+'" aria-label="Remove '+esc(PL[u].name)+'" title="gone offline: remove">✕</button>':'')+'</li>').join('')||'<li class="d">nobody yet</li>';
   const ok=online.length>=3;$('#start').disabled=!ok;$('#need').hidden=ok;
   $('#need').textContent='need at least 3 players ('+online.length+' so far)';
   $('#hpwrap').hidden=!!PL[B.uid];
@@ -174,6 +185,8 @@ function renderHost(){
   $('#hfirst').textContent=PUB.first||'';
   $('#hseen').textContent=rids.filter(u=>PL[u]&&PL[u].seen===round).length+' / '+rids.length;
   $('#hvotes').textContent=rids.filter(u=>VOTES&&VOTES[u]).length+' / '+rids.length;
+  const wait=rids.filter(u=>PL[u]&&!(VOTES&&VOTES[u])).map(u=>esc(PL[u].name)+(PL[u].on===false?' (offline)':''));
+  $('#hwait').innerHTML=STATUS==='playing'&&wait.length&&wait.length<rids.length?'still waiting on: '+wait.join(', '):'';
   const rv=STATUS==='revealed'&&REV,gs=STATUS==='guessing'&&PUB.g;
   $('#hreveal').hidden=!!(rv||STATUS==='revealed');$('#hnext').hidden=!rv;
   $('#hreveal').textContent=gs?'reveal the word':'reveal the imposters';
@@ -197,6 +210,8 @@ async function startRound(){
  clearErr();
  try{
   const pl=(await B.get('rooms/'+code+'/players'))||{};
+  const live=new Set(Object.values(pl).filter(p=>p.on!==false).map(p=>String(p.name).toLowerCase()));
+  await Promise.all(Object.keys(pl).filter(u=>pl[u].on===false&&live.has(String(pl[u].name).toLowerCase())).map(u=>{const n=pl[u];delete pl[u];return B.remove('rooms/'+code+'/players/'+u).catch(()=>{})}));
   const ids=Object.keys(pl).filter(u=>pl[u].on!==false);
   if(ids.length<3){fail(new Error('need at least 3 players online.'));return}
   const{name,list}=topicPool();
@@ -205,7 +220,7 @@ async function startRound(){
   const secret=pick(list),diff=pick(list.filter(w=>w!==secret));
   const imps=new Set(shuffle(ids).slice(0,k));
   const round=(PUB.round||0)+1;
-  const upd={status:'playing',reveal:null,votes:null,inputs:null,public:{round,first:pl[pick(ids)].name,topic:name,k,total:ids.length}};
+  const upd={status:'playing',reveal:null,votes:null,inputs:null,public:{round,first:pl[pick(ids)].name,topic:name,k,total:ids.length,cand:Object.fromEntries(ids.map(u=>[u,pl[u].name]))}};
   Object.keys(pl).forEach(u=>{
    if(!ids.includes(u)){upd['secret/'+u]=null;return}
    const imp=imps.has(u);
@@ -223,12 +238,15 @@ async function endVoting(){
  try{
   const[pl,votes]=await Promise.all([B.get('rooms/'+code+'/players'),B.get('rooms/'+code+'/votes')]);
   if(!G){fail(new Error('this device lost the round details. start a new round.'));return}
-  const names=u=>(pl&&pl[u]&&pl[u].name)||'?',count={};
-  Object.values(votes||{}).forEach(t=>{count[t]=(count[t]||0)+1});
+  const names=u=>(pl&&pl[u]&&pl[u].name)||(PUB.cand&&PUB.cand[u])||'?',count={};
+  // only votes from this round's players, for this round's players, count (not ghosts, late joiners or people who left)
+  const valid=Object.entries(votes||{}).filter(([v,t])=>G.ids.includes(v)&&G.ids.includes(t)&&v!==t);
+  valid.forEach(([v,t])=>{count[t]=(count[t]||0)+1});
+  const missing=G.ids.filter(u=>!valid.some(([v])=>v===u)).map(names);
   const tally=Object.entries(count).map(([u,c])=>({u,n:names(u),c})).sort((a,b)=>b.c-a.c);
   const max=tally.length?tally[0].c:0,topU=tally.filter(t=>t.c===max).map(t=>t.u);
-  G.vote={tally:tally.map(t=>({n:t.n,c:t.c})),top:max?topU.map(names):[],caught:topU.some(u=>G.imps.includes(u))};ls.set('kj-imp-live-host',G);
-  await B.update('rooms/'+code,{status:'guessing','public/g':{imps:G.imps.map(names),ids:G.imps,tally:G.vote.tally,top:G.vote.top,caught:G.vote.caught}});
+  G.vote={tally:tally.map(t=>({n:t.n,c:t.c})),top:max?topU.map(names):[],caught:topU.some(u=>G.imps.includes(u)),n:valid.length,of:G.ids.length,missing};ls.set('kj-imp-live-host',G);
+  await B.update('rooms/'+code,{status:'guessing','public/g':{imps:G.imps.map(names),ids:G.imps,tally:G.vote.tally,top:G.vote.top,caught:G.vote.caught,n:G.vote.n,of:G.vote.of,missing:G.vote.missing}});
  }catch(e){fail(e)}
 }
 /* step 2: the word is revealed, with the imposters' typed guesses checked against it. a guess that was only said out loud is judged by the host. */
@@ -268,6 +286,7 @@ function wire(){
  $('#jgo').onclick=()=>joinFlow(normCode($('#jc').value),cleanName($('#jn').value));
  $('#jn').onkeydown=$('#jc').onkeydown=e=>{if(e.key==='Enter')$('#jgo').click()};
  $('#start').onclick=startRound;
+ $('#plist').onclick=e=>{const b=e.target.closest('[data-rm]');if(b&&PL[b.dataset.rm]&&PL[b.dataset.rm].on===false)B.remove('rooms/'+code+'/players/'+b.dataset.rm).catch(fail)};
  $('#hnext').onclick=startRound;
  $('#hreveal').onclick=()=>STATUS==='guessing'?reveal():endVoting();
  $('#hres').onclick=e=>{const b=e.target.closest('[data-j]');if(b)judge(b.dataset.j)};
@@ -279,7 +298,11 @@ function wire(){
   clearErr();ls.set(NAMEKEY,n);
   try{await timeout(joinRoom(code,n,GAME));mountPlayer()}catch(e){fail(e)}};
  $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(joinUrl());$('#copy').textContent='copied';setTimeout(()=>$('#copy').textContent='copy link',1200)}catch(_){$('#copy').textContent='copy failed'}};
- $('#pvlist').onclick=e=>{const b=e.target.closest('button');if(!b||P.status!=='playing')return;P.vote=b.dataset.u;renderVote();B.set('rooms/'+code+'/votes/'+B.uid,b.dataset.u).catch(fail)};
+ $('#pvlist').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+  if(P.status!=='playing'){$('#pvnote').textContent='Hold on, the round hasn’t shown up on your phone yet. Reconnecting...';try{B.refresh&&B.refresh()}catch(_){}return}
+  const prev=P.vote,u=b.dataset.u;P.vote=u;P.voteState='sending';renderVote();
+  try{await timeout(B.set('rooms/'+code+'/votes/'+B.uid,u),8000);P.voteState='ok'}catch(err){P.voteState='fail';P.vote=prev}
+  renderVote()};
  $('#pleave').onclick=async()=>{
   try{if(role==='player')await leaveRoom(code)}catch(_){}
   stop(unsubs);stop(punsubs);
@@ -301,6 +324,7 @@ async function joinFlow(c,name){
 async function init(){
  wire();
  try{B=await timeout(backend())}catch(e){fail(e);return}
+ watchConnection(B);
  const m=/[#&]j=([A-Za-z]{4})/.exec(location.hash);
  if(m){
   // opened from the QR code
