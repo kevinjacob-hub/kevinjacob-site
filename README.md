@@ -11,6 +11,13 @@ A static site: a terminal-style landing page plus a drivable 3D map (three.js fr
 ## Run locally
 Open `index.html` in a browser, or run `python3 -m http.server` in this folder.
 
+## The road-trip map: Washington, and things that are solid
+Driving onto Washington opens a big zoom lens (10x), like South Korea's, so the whole state is drivable: `fly washington` (or `wa`) drops you on the welcome pad, `fly seattle` puts you in the Seattle inset, and `cd <landmark>` (for example `cd rainier` or `cd space-needle`) goes straight to one; `pins` lists them.
+- `js/washington.js` holds the state outline (US Census data via us-atlas, Puget Sound is water), 18 landmark models, cities, roads, the Cascade and Olympic mountains and the trees. Add a landmark with a row in `WAL` and a model in `MODEL`, then a box in `WAP` in `js/content.js`.
+- Seattle is far too small at that scale, so it is a schematic inset (not to scale) and the real geography around it is pushed outward with a fisheye warp (`waWarp`). Home, the Upper Room (Belltown), the bakery and the print shelf sit in the inset. Their positions are the `o:[x,z]` values in `Z` (`js/content.js`), measured from downtown.
+- Mountains and buildings are solid. `INS[lens].sol` holds boxes and circles in lens coordinates, and the car is pushed out of them every frame (see "solid things" in `js/game.js`). Landmark footprints are measured from the models themselves (`foot()`), so a new model is solid automatically. Passes and roads stay open: ridge cones are dropped where a road crosses, and landmarks move to the nearest clear spot.
+- The same collisions apply in South Korea and Texas. The plane flies over everything.
+
 ## The road-trip map: South Korea
 The car lands (turns from plane to car) over the US, China, India and South Korea. Driving onto South Korea opens a big zoom lens, 16x magnified, so the whole country is drivable. `fly korea` or the `korea` button jumps there, and `cd <landmark>` goes straight to one (type `pins` for the list).
 - `js/korea.js` holds the country outline (Natural Earth 50m), the 15 landmark models, the Hangul signs, roads, mountains and trees. Add a landmark by adding a row to `KRL` and a model to `MODEL`, then a box for it in `KRP` in `js/content.js`.

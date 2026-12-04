@@ -73,7 +73,9 @@ const buildKorea=X=>{
  KRCITY.forEach(([ko,en,lo,la,ox,oz])=>{const p=loc(lo,la,ox,oz);mesh(new T.CylinderGeometry(1.1,1.1,.4,14),M(0xff5d8f),p[0],.45,p[1],g);
   const s=kSprite(ko,en,p[0],4.2,p[1],.72,g);sprites.push({s,p,r:62})});
  // ---- mountains along the Taebaek range and the south ----
- KRMT.forEach(([lo,la,h,r])=>{const p=loc(lo,la);cyl(.5,r,h,0x6f8f6a,p[0],h/2+.2,p[1],g,7);cyl(.1,r*.55,h*.55,0x7fa078,p[0]+r*.15,h*.55+.2+h*.2,p[1]-r*.1,g,7)});
+ // they block the car, except where a road runs through (the collider shrinks so the road stays open)
+ const roadDist=(x,z)=>{let m=1e9;for(const[a,b]of roadSeg){const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));m=Math.min(m,Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz))}return m};
+ KRMT.forEach(([lo,la,h,r])=>{const p=loc(lo,la);cyl(.5,r,h,0x6f8f6a,p[0],h/2+.2,p[1],g,7);cyl(.1,r*.55,h*.55,0x7fa078,p[0]+r*.15,h*.55+.2+h*.2,p[1]-r*.1,g,7);const rr=Math.min(r*.62,roadDist(p[0],p[1])-2.4);if(rr>1.8)X.sol.push({x:p[0],z:p[1],r:rr})});
  // ---- flags ----
  const flagTex=()=>{const cv=document.createElement('canvas');cv.width=360;cv.height=240;const a=cv.getContext('2d');a.fillStyle='#fff';a.fillRect(0,0,360,240);
   const th=Math.atan(2/3),R=60;a.save();a.translate(180,120);a.rotate(th);
@@ -130,7 +132,7 @@ const buildKorea=X=>{
  // ---- place the landmarks: model + ring + sign ----
  KRL.forEach(([k,mod,lo,la,ox,oz,ko,en,col,ly])=>{const p=loc(lo,la,ox,oz),m=new T.Group();m.position.set(p[0],.15,p[1]);g.add(m);
   const ring=new T.Mesh(new T.RingGeometry(4.2,5,40),new T.MeshBasicMaterial({color:col,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.12;m.add(ring);
-  MODEL[mod](m);const s=kSprite(ko,en,0,ly,0,1,m);items.push({k,p,ring,s,m})});
+  MODEL[mod](m);const f=X.foot(m)||[-2,2,-2,2];X.sol.push({x0:p[0]+f[0],x1:p[0]+f[1],z0:p[1]+f[2],z1:p[1]+f[3]});const s=kSprite(ko,en,0,ly,0,1,m);items.push({k,p,ring,s,m,rc:f})});
  // ---- the welcome pad at the middle of the lens, where you arrive ----
  const wp=new T.Group();g.add(wp);krFlat(['환영합니다!','Welcome to Korea'],0,-12,30,12,.95,'#ffe27a');krFlat(['대한민국'],0,-26,22,7,.7);[-14,14].forEach(x=>flag(x,-3,9,wp));
  kSprite('대한민국','South Korea',0,17,-17,1.9,wp);
@@ -142,11 +144,11 @@ const buildKorea=X=>{
   if(keep.some(q=>Math.hypot(p[0]-q[0],p[1]-q[1])<(q===keep[0]?9:11))||nearRoad(p[0],p[1],2.6))continue;
   const sc=.55+rnd()*.5;d.position.set(p[0],.15+sc,p[1]);d.scale.setScalar(sc);d.updateMatrix();im.setMatrixAt(n,d.matrix);im.setColorAt(n,new T.Color(greens[n%4]));n++}
  im.count=n;im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;im.frustumCulled=false;g.add(im);
- return{items,
+ return{items,roads:roadSeg,
   // called every frame: signs fade in near the car, flags wave, the bridge lights cycle
   update:(x,z,t,s)=>{const lx=x-c[0],lz=z-c[1];for(const i of items){const dd=Math.hypot(lx-i.p[0],lz-i.p[1]);i.s.visible=s>.5&&dd<52}
    for(const q of sprites)q.s.visible=s>.5&&Math.hypot(lx-q.p[0],lz-q.p[1])<q.r;
    flags.forEach((f,i)=>f.rotation.y=Math.sin(t/420+i)*.22);lights.forEach(([mt,i])=>mt.color.setHSL(((t/2200)+i/24)%1,.9,.6))},
-  hit:(x,z)=>{for(const i of items)if(Math.hypot(x-c[0]-i.p[0],z-c[1]-i.p[1])<6.5)return i.k;return null},
+  hit:(x,z)=>{for(const i of items){const lx=x-c[0]-i.p[0],lz=z-c[1]-i.p[1];if(Math.hypot(lx,lz)<6.5)return i.k;const dx=Math.max(i.rc[0]-lx,0,lx-i.rc[1]),dz=Math.max(i.rc[2]-lz,0,lz-i.rc[3]);if(Math.hypot(dx,dz)<3.6)return i.k}return null},
   pulse:(t,cur)=>{for(const i of items)i.ring.scale.setScalar(1+.06*Math.sin(t/250)*(i.k===cur?2:1))},
-  pos:k=>{const i=items.find(v=>v.k===k);return i?[c[0]+i.p[0],c[1]+i.p[1]]:null}}};
+  pos:k=>{const i=items.find(v=>v.k===k);return i?{p:[c[0]+i.p[0],c[1]+i.p[1]],rc:i.rc}:null}}};

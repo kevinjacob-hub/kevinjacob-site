@@ -11,15 +11,15 @@ const play=()=>{if(!started){started=true;GL=initGame()}
 const leave=()=>{inGame=false;cancelAnimationFrame(raf);for(const k in keys)keys[k]=0;closeP();$('#game').hidden=true;$('#intro').hidden=false};
 // scroll only the editor pane: scrollIntoView would also shift the window itself
 const jump=id=>{const ed=$('#ed'),el=$('#'+id);if(!ed||!el)return;ed.scrollTo({top:Math.max(0,ed.scrollTop+el.getBoundingClientRect().top-ed.getBoundingClientRect().top-14),behavior:'smooth'})};
-[['seattle',()=>fly('s')],['texas',()=>fly('t')],['asia',()=>flyAsia()],['korea',()=>flyKorea()],...Object.keys(Z).map(k=>[k,()=>go(k)]),['exit',()=>leave()]].forEach(([n,f])=>{const b=document.createElement('button');b.textContent=n;b.onclick=f;$('#nav').append(b)});
+[['seattle',()=>fly('s')],['washington',()=>flyWash()],['texas',()=>fly('t')],['asia',()=>flyAsia()],['korea',()=>flyKorea()],...Object.keys(Z).map(k=>[k,()=>go(k)]),['exit',()=>leave()]].forEach(([n,f])=>{const b=document.createElement('button');b.textContent=n;b.onclick=f;$('#nav').append(b)});
 const CMD={
- help:()=>{const L=inGame?[['map','cd <place or pin> · pins · random · fly seattle|texas|asia|korea · exit'],['find','grep <word> · stats · tree · hire'],['fun','pun · theme [name] · bake · print · games'],['faith','verse · pray · church · invite · rm -rf sin'],['reach me','email · linkedin · instagram']]:[['read','about me · projects · experience · skills · bakes · korner · resume · gallery · blog · testimony · contact'],['find','grep <word> · stats · tree · hire'],['map','random · pins'],['fun','pun · theme [name] · bake · print · games'],['faith','verse · pray · church · invite · rm -rf sin'],['reach me','email · linkedin · instagram · rsvp']];L.forEach(([k,v])=>say(k.padEnd(9)+v,'pre'));say('also: ls · whoami · clear · Tab completes','d')},
+ help:()=>{const L=inGame?[['map','cd <place or pin> · pins · random · fly seattle|washington|texas|asia|korea · exit'],['find','grep <word> · stats · tree · hire'],['fun','pun · theme [name] · bake · print · games'],['faith','verse · pray · church · invite · rm -rf sin'],['reach me','email · linkedin · instagram']]:[['read','about me · projects · experience · skills · bakes · korner · resume · gallery · blog · testimony · contact'],['find','grep <word> · stats · tree · hire'],['map','random · pins'],['fun','pun · theme [name] · bake · print · games'],['faith','verse · pray · church · invite · rm -rf sin'],['reach me','email · linkedin · instagram · rsvp']];L.forEach(([k,v])=>say(k.padEnd(9)+v,'pre'));say('also: ls · whoami · clear · Tab completes','d')},
  about:()=>inGame?say('you’re already on the road trip.','d'):play(),
  ls:()=>say(inGame?Object.keys(Z).join('  ')+'  (type pins for the rest)':'about-me  experience  projects  skills  off-the-clock  bakes  korner  resume  gallery  blog  testimony  contact'),
- cd:a=>!inGame?say('start the road trip first: about me','d'):Object.hasOwn(Z,a||'')?go(a):Object.hasOwn(PK,a||'')?goPin(a):Object.hasOwn(KRP,a||'')?goK(a):say('no such place: '+(a||'(none)')+'. try ls or pins','d'),
- fly:a=>!inGame?say('start the road trip first: about me','d'):a==='seattle'?fly('s'):a==='texas'?fly('t'):a==='asia'?flyAsia():a==='korea'?flyKorea():say('fly seattle | texas | asia | korea','d'),
+ cd:a=>!inGame?say('start the road trip first: about me','d'):Object.hasOwn(Z,a||'')?go(a):Object.hasOwn(PK,a||'')?goPin(a):Object.hasOwn(KRP,a||'')?goK(a):Object.hasOwn(WAP,a||'')?goW(a):say('no such place: '+(a||'(none)')+'. try ls or pins','d'),
+ fly:a=>!inGame?say('start the road trip first: about me','d'):a==='seattle'?fly('s'):a==='washington'||a==='wa'?flyWash():a==='texas'?fly('t'):a==='asia'?flyAsia():a==='korea'?flyKorea():say('fly seattle | washington | texas | asia | korea','d'),
  exit:()=>inGame?leave():say('nothing to exit.','d'),
- pins:()=>{const g=c=>PINS.filter(p=>p[2]===c).map(p=>p[0]).join('  ');say('national parks: '+g('p'));say('trails and state parks: '+g('t'));say('cities: '+g('c'));say('south korea: '+Object.keys(KRP).join('  '));say(inGame?'cd <name> jumps to one.':'start the road trip with: about me','d')},
+ pins:()=>{const g=c=>PINS.filter(p=>p[2]===c).map(p=>p[0]).join('  ');say('national parks: '+g('p'));say('trails and state parks: '+g('t'));say('cities: '+g('c'));say('washington: '+Object.keys(WAP).join('  '));say('south korea: '+Object.keys(KRP).join('  '));say(inGame?'cd <name> jumps to one.':'start the road trip with: about me','d')},
  whoami:()=>say('visitor. nice to meet you.'),
  bake:()=>say('preheating to 220°C ... proofing ... done. smells great.'),
  print:()=>say('slicing ... layer 240/240 ... first layer looked perfect.'),
@@ -111,6 +111,7 @@ CMD.rm=a=>/^-(rf|fr)\s+sin\/?$/.test(a||'')?(say('rm: cannot remove ‘sin’: P
 // Korean: say hello, and a Hangul cheat sheet
 CMD.annyeong=CMD['안녕']=CMD['안녕하세요']=()=>{say('안녕하세요! 환영합니다!');say('(annyeonghaseyo, hwanyeonghamnida: hello, welcome!)','d');if(inGame)say('type fly korea to drive around South Korea.','d')};
 CMD.hangul=CMD['한글']=()=>{say('한글 (Hangul), the Korean alphabet. King Sejong made it in 1446.');say('consonants  ㄱ g  ㄴ n  ㄷ d  ㄹ r/l  ㅁ m  ㅂ b  ㅅ s  ㅇ ng  ㅈ j  ㅊ ch  ㅋ k  ㅌ t  ㅍ p  ㅎ h','pre');say('vowels      ㅏ a  ㅓ eo  ㅗ o  ㅜ u  ㅡ eu  ㅣ i','pre');say('stack them in blocks: ㅎ + ㅏ + ㄴ = 한,  ㄱ + ㅡ + ㄹ = 글','d')};
+CMD.washington=CMD.wa=()=>inGame?flyWash():say('start the road trip first: about me, then type fly washington','d');
 CMD.korea=CMD.kr=()=>inGame?flyKorea():say('start the road trip first: about me, then type fly korea','d');
 CMD.mail=CMD.email;CMD.insta=CMD.ig=CMD.instagram;
 CMD.quit=CMD.home=CMD.exit;CMD.goto=CMD.open=CMD.cd;
@@ -121,7 +122,7 @@ CMD.games=CMD.imposter=CMD.party=CMD.wavelength=CMD.guess=()=>inGame?say('games 
 const exec=v=>{if(ask){const fn=ask;ask=null;say('> '+(v.length>80?v.slice(0,80)+'…':v),'d');return fn(v)}say('$ '+v,'d');const[c,...r]=v.toLowerCase().split(/\s+/);Object.hasOwn(CMD,c)?CMD[c](r.length?r.join(' '):undefined,v.replace(/^\S+\s*/,'')):say('command not found: '+c+'. try help','d')};
 const H=[];let hi=0;
 /* zsh-style completion: ghost suggestion (right arrow accepts), Tab / Shift+Tab cycle matches, tappable suggestion chips */
-const ALIAS={goto:'cd',open:'cd'},ARGP=()=>({cd:inGame?[...Object.keys(Z),...PINS.map(p=>p[0]),...Object.keys(KRP)]:[],theme:[...THEMES,'list'],fly:['seattle','texas','asia','korea']});
+const ALIAS={goto:'cd',open:'cd'},ARGP=()=>({cd:inGame?[...Object.keys(Z),...PINS.map(p=>p[0]),...Object.keys(KRP),...Object.keys(WAP)]:[],theme:[...THEMES,'list'],fly:['seattle','washington','texas','asia','korea']});
 const cands=v=>{const t=v.replace(/^\s+/,''),sp=t.indexOf(' ');
  if(sp<0){const q=t.toLowerCase();return{pre:'',tail:t,list:[...new Set(Object.keys(CMD))].filter(k=>k.startsWith(q)).sort()}}
  const c=t.slice(0,sp).toLowerCase(),rest=t.slice(sp+1),pool=ARGP()[ALIAS[c]||c]||[];
