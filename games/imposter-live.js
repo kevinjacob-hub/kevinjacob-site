@@ -18,7 +18,7 @@ function qrSvg(text){const q=qrcode(0,'M');q.addData(text);q.make();const c=q.ge
 /* ---------- state ---------- */
 let B=null,code=null,role=null,G=null;
 let unsubs=[],punsubs=[];
-let PL={},PUB={},STATUS=null,VOTES=null,CREATED=null;
+let PL={},PUB={},STATUS=null,VOTES=null,INPUTS={},REV=null,CREATED=null;
 const S=Object.assign({k:1,mode:'diff',topic:'Animals',custom:''},ls.get(SETKEY)||{});
 const SCREENS=['home','pjoin','hsetup','hlobby','hplay'];
 const show=id=>{SCREENS.forEach(s=>$('#'+s).hidden=s!==id);scrollTo(0,0)};
@@ -45,10 +45,10 @@ function card(el,p,onShow){
 }
 
 /* ================= PLAYER VIEW (used on phones, and on the host device if the host plays) ================= */
-const P={players:null,status:null,pub:{},secret:null,reveal:null,vote:null,cardKey:null,seenSent:null};
+const P={players:null,status:null,pub:{},secret:null,reveal:null,vote:null,myGuess:null,gKey:null,cardKey:null,seenSent:null};
 
 function mountPlayer(){
- stop(punsubs);Object.assign(P,{players:null,status:null,pub:{},secret:null,reveal:null,vote:null,cardKey:null,seenSent:null});
+ stop(punsubs);Object.assign(P,{players:null,status:null,pub:{},secret:null,reveal:null,vote:null,myGuess:null,gKey:null,cardKey:null,seenSent:null});
  $('#pview').hidden=false;$('#hpwrap').hidden=true;
  const r='rooms/'+code+'/',h=e=>{if(e&&e.denied&&role==='player')gone('the room was closed, or you were removed.');else fail(e)};
  punsubs.push(B.on(r+'players',v=>{P.players=v||{};if(role==='player'&&v&&!v[B.uid]&&P.status)gone('you were removed from the room.');renderPlayer()},h));
@@ -57,6 +57,7 @@ function mountPlayer(){
  punsubs.push(B.on(r+'secret/'+B.uid,v=>{P.secret=v;renderPlayer()},h));
  punsubs.push(B.on(r+'reveal',v=>{P.reveal=v;renderPlayer()},h));
  punsubs.push(B.on(r+'votes/'+B.uid,v=>{P.vote=v;renderVote()},h));
+ punsubs.push(B.on(r+'inputs/'+B.uid,v=>{P.myGuess=v;renderPlayer()},h));
 }
 
 function gone(msg){stop(unsubs);stop(punsubs);ls.del(SKEY);code=null;role=null;$('#pview').hidden=true;$('#hpwrap').hidden=false;show('home');fail(new Error(msg))}
@@ -84,6 +85,10 @@ function renderPlayer(){
  // vote
  $('#pvote').hidden=!showCard;
  if(showCard)renderVote();
+ // the imposter's guess (after the vote, before the word)
+ const gs=st==='guessing'&&P.pub.g;
+ $('#pguess').hidden=!gs;
+ if(gs){const mineImp=(P.pub.g.ids||[]).includes(B.uid),k=P.pub.round+'|'+mineImp+'|'+(P.myGuess||'');if(k!==P.gKey){P.gKey=k;$('#pguess').innerHTML=guessHtml(P.pub.g,mineImp,P.myGuess)}}else P.gKey=null;
  // result
  const res=$('#pres');res.hidden=!rv;
  if(rv)res.innerHTML=resultHtml(P.reveal,true);
@@ -96,8 +101,21 @@ function renderVote(){
  $('#pvnote').textContent=P.vote&&P.players[P.vote]?'You voted for '+P.players[P.vote].name+'. You can change your vote until the host reveals.':'Pick who you think the imposter is.';
 }
 
-const resultHtml=(r,mine)=>'<h2>result</h2><p>The word was <b class="a">'+esc(r.word)+'</b>.</p><p>'+(r.imps.length>1?'Imposters':'Imposter')+': <b class="a">'+esc(r.imps.join(', '))+'</b>'+(r.diff?'<br><span class="d">they were given “'+esc(r.diff)+'” instead.</span>':'<br><span class="d">they were given no word.</span>')+'</p>'+
- (r.tally&&r.tally.length?'<p>Most votes: <b class="a">'+esc(r.top.join(', ')||'nobody')+'</b> '+(r.top.length?(r.caught?'— caught an imposter!':'— not an imposter.'):'')+'</p><ul class="log">'+r.tally.map(t=>'<li>'+esc(t.n)+' <span class="d">'+N(t.c)+' vote'+(N(t.c)>1?'s':'')+'</span></li>').join('')+'</ul>':'<p class="d">nobody voted.</p>')+(mine?'<p class="d">Waiting for the host to start the next round.</p>':'');
+/* the imposter's last chance: after the vote the imposters are named, and they get one guess at the word (said out loud or typed) before it is shown */
+const norm=x=>{x=String(x||'').toLowerCase().replace(/[^a-z0-9\u3131-\u318e\uac00-\ud7a3]/g,'');return x.length>3?x.replace(/s$/,''):x};
+const tallyHtml=r=>(r.tally&&r.tally.length?'<p>Most votes: <b class="a">'+esc(r.top.join(', ')||'nobody')+'</b> '+(r.top.length?(r.caught?'— caught an imposter!':'— not an imposter.'):'')+'</p><ul class="log">'+r.tally.map(t=>'<li>'+esc(t.n)+' <span class="d">'+N(t.c)+' vote'+(N(t.c)>1?'s':'')+'</span></li>').join('')+'</ul>':'<p class="d">nobody voted.</p>');
+const guessHtml=(g,mine,sent)=>{const many=g.imps.length>1;
+ return'<h2>the vote is in</h2><p>'+(many?'The imposters were':'The imposter was')+' <b class="a">'+esc(g.imps.join(', '))+'</b>.</p>'+tallyHtml(g)+
+ (mine?'<h2>your last chance</h2><p>Guess the word. <b>Say it out loud</b> and the group will check it, or type it here. You get one guess.</p><input type="text" id="pgin" maxlength="40" autocomplete="off" placeholder="the word (optional)" aria-label="Your guess at the word" value="'+esc(sent||'')+'"><p><button class="btn big" data-act="sendguess">'+(sent?'update my guess':'send my guess')+'</button></p>'+(sent?'<p class="d">Guess sent: <b>'+esc(sent)+'</b>. You can still say it out loud.</p>':'')
+ :'<p class="ctr">'+(many?'They each':'They')+' get one guess at the word before it’s revealed. Listen up!</p><p class="d ctr">The host will reveal the word next.</p>')};
+const outcome=r=>{const got=r.said==='yes';
+ if(!r.caught)return{t:'Imposters win: nobody caught them.',s:!r.said?'':(got?'They also guessed the word.':'They didn’t guess the word.')};
+ if(!r.said)return{t:'The imposter was caught...',s:'waiting for the host to check their guess.'};
+ return got?{t:'Caught, but the imposter guessed the word, so the imposters win!',s:''}:{t:'The crew wins! They caught the imposter and the word stayed safe.',s:''}};
+const resultHtml=(r,mine)=>{const o=outcome(r),ig=r.ig||[];
+ return'<h2>result</h2><p><b class="a">'+esc(o.t)+'</b>'+(o.s?'<br><span class="d">'+esc(o.s)+'</span>':'')+'</p><p>The word was <b class="a">'+esc(r.word)+'</b>.</p><p>'+(r.imps.length>1?'Imposters':'Imposter')+': <b class="a">'+esc(r.imps.join(', '))+'</b>'+(r.diff?'<br><span class="d">they were given “'+esc(r.diff)+'” instead.</span>':'<br><span class="d">they were given no word.</span>')+'</p>'+
+ (ig.length?'<ul class="log">'+ig.map(x=>'<li>'+esc(x.n)+' guessed “'+esc(x.g)+'” <span class="'+(x.ok?'a':'d')+'">'+(x.ok?'✓ right':'✗ not it')+'</span></li>').join('')+'</ul>':'')+
+ tallyHtml(r)+(mine?'<p class="d">Waiting for the host to start the next round.</p>':'')};
 
 /* ================= HOST ================= */
 function renderSetup(){
@@ -129,7 +147,8 @@ function enterHost(c,keep){
   unsubs.push(B.on(r+'public',v=>{PUB=v||{};renderHost()},h));
   unsubs.push(B.on(r+'status',v=>{STATUS=v;renderHost()},h));
   unsubs.push(B.on(r+'votes',v=>{VOTES=v||{};renderHost()},h));
-  unsubs.push(B.on(r+'reveal',v=>{if(v)$('#hres').innerHTML=resultHtml(v,false);renderHost()},h));
+  unsubs.push(B.on(r+'inputs',v=>{INPUTS=v||{};renderHost()},h));
+  unsubs.push(B.on(r+'reveal',v=>{REV=v||null;renderHost()},h));
   G=ls.get('kj-imp-live-host');
  }
  $('#rcode').textContent=code;$('#hcode').textContent=code;
@@ -155,9 +174,14 @@ function renderHost(){
   $('#hfirst').textContent=PUB.first||'';
   $('#hseen').textContent=rids.filter(u=>PL[u]&&PL[u].seen===round).length+' / '+rids.length;
   $('#hvotes').textContent=rids.filter(u=>VOTES&&VOTES[u]).length+' / '+rids.length;
-  const rv=STATUS==='revealed';
-  $('#hreveal').hidden=rv;$('#hnext').hidden=!rv;
-  $('#hres').hidden=!rv;
+  const rv=STATUS==='revealed'&&REV,gs=STATUS==='guessing'&&PUB.g;
+  $('#hreveal').hidden=!!(rv||STATUS==='revealed');$('#hnext').hidden=!rv;
+  $('#hreveal').textContent=gs?'reveal the word':'reveal the imposters';
+  $('#hres').hidden=!(rv||gs);
+  if(gs){const gi=PUB.g.ids||[],typed=gi.filter(u=>INPUTS&&INPUTS[u]);
+   $('#hres').innerHTML=guessHtml(PUB.g,false)+'<p class="ctr">'+(typed.length?typed.map(u=>esc((PL[u]&&PL[u].name)||'?')+' typed: <b class="a">'+esc(INPUTS[u])+'</b>').join('<br>'):'Imposter: say your guess out loud. When you’re ready, reveal the word.')+'</p>'}
+  else if(rv){$('#hres').innerHTML=resultHtml(REV,false);
+   $('#hres').innerHTML+=(REV.caught||!REV.said)?'<div id="hjudge" class="ctr"><p>'+(!REV.said?'Did the imposter say the right word?':'Change the call:')+'</p><button class="btn" data-j="yes">yes, they got it</button> <button class="btn" data-j="no">no, they missed</button></div>':'';}
  }
 }
 
@@ -181,7 +205,7 @@ async function startRound(){
   const secret=pick(list),diff=pick(list.filter(w=>w!==secret));
   const imps=new Set(shuffle(ids).slice(0,k));
   const round=(PUB.round||0)+1;
-  const upd={status:'playing',reveal:null,votes:null,public:{round,first:pl[pick(ids)].name,topic:name,k,total:ids.length}};
+  const upd={status:'playing',reveal:null,votes:null,inputs:null,public:{round,first:pl[pick(ids)].name,topic:name,k,total:ids.length}};
   Object.keys(pl).forEach(u=>{
    if(!ids.includes(u)){upd['secret/'+u]=null;return}
    const imp=imps.has(u);
@@ -193,7 +217,8 @@ async function startRound(){
  }catch(e){fail(e)}
 }
 
-async function reveal(){
+/* step 1: the vote is counted and the imposters are named, but not the word */
+async function endVoting(){
  clearErr();
  try{
   const[pl,votes]=await Promise.all([B.get('rooms/'+code+'/players'),B.get('rooms/'+code+'/votes')]);
@@ -202,10 +227,24 @@ async function reveal(){
   Object.values(votes||{}).forEach(t=>{count[t]=(count[t]||0)+1});
   const tally=Object.entries(count).map(([u,c])=>({u,n:names(u),c})).sort((a,b)=>b.c-a.c);
   const max=tally.length?tally[0].c:0,topU=tally.filter(t=>t.c===max).map(t=>t.u);
-  const r={word:G.secret,diff:G.diff,imps:G.imps.map(names),tally:tally.map(t=>({n:t.n,c:t.c})),top:max?topU.map(names):[],caught:topU.some(u=>G.imps.includes(u)),round:G.round};
+  G.vote={tally:tally.map(t=>({n:t.n,c:t.c})),top:max?topU.map(names):[],caught:topU.some(u=>G.imps.includes(u))};ls.set('kj-imp-live-host',G);
+  await B.update('rooms/'+code,{status:'guessing','public/g':{imps:G.imps.map(names),ids:G.imps,tally:G.vote.tally,top:G.vote.top,caught:G.vote.caught}});
+ }catch(e){fail(e)}
+}
+/* step 2: the word is revealed, with the imposters' typed guesses checked against it. a guess that was only said out loud is judged by the host. */
+async function reveal(){
+ clearErr();
+ try{
+  const[pl,inp]=await Promise.all([B.get('rooms/'+code+'/players'),B.get('rooms/'+code+'/inputs')]);
+  if(!G||!G.vote){fail(new Error('this device lost the round details. start a new round.'));return}
+  const names=u=>(pl&&pl[u]&&pl[u].name)||'?';
+  const ig=G.imps.filter(u=>inp&&inp[u]).map(u=>({n:names(u),g:String(inp[u]).slice(0,40),ok:norm(inp[u])===norm(G.secret)}));
+  const said=ig.length?(ig.some(x=>x.ok)?'yes':'no'):null;
+  const r={word:G.secret,diff:G.diff,imps:G.imps.map(names),tally:G.vote.tally,top:G.vote.top,caught:G.vote.caught,round:G.round,ig,said};
   await B.update('rooms/'+code,{status:'revealed',reveal:r});
  }catch(e){fail(e)}
 }
+async function judge(v){try{await B.update('rooms/'+code+'/reveal',{said:v})}catch(e){fail(e)}}
 
 async function closeIt(){
  if(!confirm('Close the room? Everyone will be disconnected.'))return;
@@ -230,7 +269,9 @@ function wire(){
  $('#jn').onkeydown=$('#jc').onkeydown=e=>{if(e.key==='Enter')$('#jgo').click()};
  $('#start').onclick=startRound;
  $('#hnext').onclick=startRound;
- $('#hreveal').onclick=reveal;
+ $('#hreveal').onclick=()=>STATUS==='guessing'?reveal():endVoting();
+ $('#hres').onclick=e=>{const b=e.target.closest('[data-j]');if(b)judge(b.dataset.j)};
+ $('#pguess').onclick=e=>{const b=e.target.closest('[data-act=sendguess]');if(!b||P.status!=='guessing')return;const t=($('#pgin').value||'').trim().slice(0,40);if(t){P.myGuess=t;B.set('rooms/'+code+'/inputs/'+B.uid,t).catch(fail)}};
  $('#hset').onclick=$('#hset2').onclick=()=>{renderSetup();show('hsetup')};
  $('#close1').onclick=$('#close2').onclick=closeIt;
  $('#hjoin').onclick=async()=>{

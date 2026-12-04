@@ -12,7 +12,7 @@
 
  <section id="home">
   <h1>guess the imposter<span class="a">_</span></h1>
-  <p class="d">Everyone gets the same secret word, except the imposters. Give one clue each, then vote out the imposter. One person hosts, and everyone else joins on their own phone.</p>
+  <p class="d">Everyone gets the same secret word, except the imposters. Give one clue each, then vote out the imposter. If they’re caught, they still get one guess at the word before it’s revealed, said out loud or typed. One person hosts, and everyone else joins on their own phone.</p>
   <p><button class="btn big" id="bhost">host a game</button></p>
   <p><button class="btn big" id="bjoin" style="background:var(--panel);color:var(--fg);border-color:var(--line)">join a game</button></p>
   <p class="warn">No internet? <a href="imposter-offline.html">Play the offline version</a> (one QR code per player).</p>
@@ -86,6 +86,7 @@
    <div class="topics" id="pvlist"></div>
    <p class="warn" id="pvnote"></p>
   </div>
+  <div id="pguess" hidden></div>
   <div id="pres" hidden></div>
   <p class="warn ctr"><button id="pleave">leave the room</button></p>
  </section>

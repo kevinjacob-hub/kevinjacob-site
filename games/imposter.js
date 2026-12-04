@@ -95,12 +95,20 @@ function renderPass(){
 
 function renderDone(){
  $('#first').textContent='Player '+G.first;
+ impStep=0;$('#revbtn').textContent='reveal the imposters';
  $('#reveal').hidden=true;$('#revbtn').hidden=false;
 }
 
+/* two steps, so the imposter gets a last guess: first the imposters are named, then (after they say their guess out loud) the word is shown */
+let impStep=0;
 function revealAll(){
  const imps=[...G.imps].sort((a,b)=>a-b).map(i=>'Player '+(i+1));
- $('#reveal').innerHTML='<p>The word was <b class="a">'+esc(G.secret)+'</b>.</p><p>'+(G.k>1?'Imposters':'Imposter')+': <b class="a">'+esc(imps.join(', '))+'</b>'+(G.mode==='diff'?'<br><span class="d">they were given “'+esc(G.diff)+'” instead.</span>':'<br><span class="d">they were given no word.</span>')+'</p>';
+ if(impStep===0){
+  impStep=1;
+  $('#reveal').innerHTML='<p>'+(G.k>1?'The imposters were':'The imposter was')+' <b class="a">'+esc(imps.join(', '))+'</b>.</p><p class="ctr">'+(G.k>1?'Imposters, you each get':'Imposter, you get')+' one guess at the word. <b>Say it out loud</b> before it’s revealed!</p>';
+  $('#reveal').hidden=false;$('#revbtn').textContent='reveal the word';return;
+ }
+ $('#reveal').innerHTML='<p>The word was <b class="a">'+esc(G.secret)+'</b>.</p><p>'+(G.k>1?'Imposters':'Imposter')+': <b class="a">'+esc(imps.join(', '))+'</b>'+(G.mode==='diff'?'<br><span class="d">they were given “'+esc(G.diff)+'” instead.</span>':'<br><span class="d">they were given no word.</span>')+'</p><p class="ctr">Did the imposter guess it? Then the imposters win. If not, the crew wins (if they caught them).</p>';
  $('#reveal').hidden=false;$('#revbtn').hidden=true;
 }
 
