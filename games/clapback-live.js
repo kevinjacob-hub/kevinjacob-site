@@ -2,9 +2,11 @@
    Each round every player gets two private prompts; every prompt is answered by two players. Then each matchup goes on the
    host's screen and everyone else votes for the funnier answer. A final "last word" prompt is answered by everyone.
    The host's device runs the game; phones only ever see their own prompts. */
-import{run,$,esc,shuffle,ls,setView}from'./roomkit.js';
+import{run,$,esc,shuffle,ls,setView,pick}from'./roomkit.js';
+import{sfx}from'./sfx.js';
 const N=x=>Number(x)||0;
-const SETKEY='kj-clapback-live-settings',VOTE_SECS=25,FVOTE_SECS=40,RESULT_MS=7000;
+const SETKEY='kj-clapback-live-settings',VOTE_SECS=25,FVOTE_SECS=40,RESULT_MS=7000,GRACE=3200;
+/* GRACE: after the answer timer ends the host waits a few seconds so every phone has time to send what is in its box */
 /* original prompts */
 const PACKS={
  'Classic':['The least comforting thing to hear from a lifeguard','A terrible name for a gluten-free bakery run by a bully','Little-known fact: the secret ingredient in every gas station sushi is BLANK','What your dog’s search history would show','The worst thing to say right after being sworn in as a witness','A rejected name for a hot-air balloon company','The worst superpower to get from a radioactive bite','What the voice in your GPS argues about at night','A toothpaste flavor that never made it to stores','A terrible place to hide a spare key','The title of the autobiography of the world’s laziest man','What an angry goose is actually saying','The worst thing to discover in your hotel bed','A name for a heavy metal band made up of kindergarten teachers','A bad way to introduce yourself at a retirement party','Something you should never put in a microwave','A passive-aggressive note a ghost would leave on the fridge','The worst first line of your wedding vows','What the last french fry at the bottom of the bag says before it dies','A cologne endorsed by your uncle','A sketchy thing to find in the glovebox of a used car','The real reason the Wi-Fi is always slow','A bad thing to blurt out at a silent meditation retreat','A terrible name for a pet snake','A rejected superhero sidekick: Captain BLANK','What a toddler would do if elected mayor','Something that should never be served in a martini glass','The most awkward thing to hear through a baby monitor','A bad catchphrase for a game show host','The name of the world’s worst food delivery app','What the inventor of the leaf blower was really trying to do','A terrible slogan for a mattress store','Little-known fact: bears have a secret obsession with BLANK','The worst word for autocorrect to swap into your boss’s name','A rejected Olympic sport','The most disappointing thing to unwrap on your birthday','A bad name for a wine: Chateau BLANK','The worst advice a fortune teller could give you','What the guy in the airport bathroom stall is really doing for twenty minutes','The worst hobby to take up at midnight','A terrible theme song for a family road trip','The worst thing for a hotel lobby to smell like','What your car is really complaining about with that noise','A new law that would only benefit raccoons','The worst food to eat on a first date while wearing white','Something you would regret tattooing on your forehead','The best thing about the apocalypse','A sentence that ruins any bedtime story','The coach’s worst halftime speech','A name for a baby born in a Costco parking lot'],
@@ -24,15 +26,46 @@ let HH=null,busy=false;
 
 /* ---------- helpers ---------- */
 const board=sc=>Object.values(sc).map(x=>({n:x.n,s:x.s})).sort((a,b)=>b.s-a.s);
-const boardHtml=(b,final)=>'<h2>'+(final?'final scores':'scores')+'</h2>'+(b||[]).map((x,i)=>'<div class="row"><span>'+(final&&i===0?'★ ':'')+esc(x.n)+'</span><b class="a">'+N(x.s)+'</b></div>').join('');
+const MEDAL=['🥇','🥈','🥉'];
+const boardHtml=(b,final)=>{const mx=Math.max(1,...(b||[]).map(x=>N(x.s)));return'<h2>'+(final?'final scores':'scores')+'</h2><div class="sbd">'+(b||[]).map((x,i)=>'<div class="r" style="--w:'+Math.round(N(x.s)/mx*100)+'%;animation-delay:'+i*60+'ms"><span>'+(N(x.s)>0&&MEDAL[i]?MEDAL[i]+' ':'')+esc(x.n)+'</span><b class="a">'+N(x.s)+'</b></div>').join('')+'</div>'};
+/* set innerHTML only when it changed, so animations don't restart on every live update */
+const put=(el,h)=>{if(el&&el._h!==h){el._h=h;el.innerHTML=h}};
+/* answer cards */
+const vcard=(l,t)=>'<div class="cbc '+l.toLowerCase()+'"><span class="lt">'+l+'</span>'+esc(t)+'</div>';
+const votes=x=>N(x.v)+' vote'+(N(x.v)===1?'':'s')+' · +'+N(x.p);
+const rcard=(l,x,tot,w)=>'<div class="cbc '+l.toLowerCase()+(w===l.toLowerCase()?' win':w?' lose':'')+'"><span class="by"><b>'+esc(x.n)+'</b> wrote</span><span class="lt">'+l+'</span>'+esc(x.t)+'<div class="meter" style="--w:'+(tot?Math.round(N(x.v)/tot*100):0)+'%"><i></i></div><span class="vt">'+votes(x)+'</span></div>';
+const winner=r=>N(r.a.v)===N(r.b.v)?'':N(r.a.v)>N(r.b.v)?'a':'b';
+const fcards=rows=>{const tot=rows.reduce((a,x)=>a+N(x.v),0),top=rows.length?N(rows[0].v):0;return rows.map((x,k)=>'<div class="cbc num'+(top>0&&N(x.v)===top?' win':'')+'" style="animation-delay:'+k*90+'ms"><span class="by"><b>'+esc(x.n)+'</b> wrote</span>'+esc(x.t)+'<div class="meter" style="--w:'+(tot?Math.round(N(x.v)/tot*100):0)+'%"><i></i></div><span class="vt">'+votes(x)+'</span></div>').join('')};
+/* countdown bar */
+const timerHtml=id=>'<div class="cbt none" id="'+id+'"><div class="tr"><i></i></div><b></b></div>';
+const paintTimer=(el,end,dur,phase)=>{
+ if(!el)return -1;
+ if(!end||!dur){el.classList.add('none');return -1}
+ el.classList.remove('none');
+ const ms=end-Date.now(),sec=Math.max(0,Math.ceil(ms/1000)),b=el.querySelector('b'),txt=ms<=0?((phase==='answer'||phase==='fanswer')?'time’s up!':'0s'):sec+'s';
+ if(b.textContent!==txt)b.textContent=txt;
+ el.style.setProperty('--p',Math.max(0,Math.min(1,ms/(dur*1000))).toFixed(3));
+ el.classList.toggle('hot',ms>0&&sec<=10);el.classList.toggle('hurry',ms>0&&sec<=5);el.classList.toggle('done',ms<=0);
+ return ms<=0?0:sec;
+};
+/* confetti */
+const confetti=(n=70)=>{
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const box=document.createElement('div');box.className='cfx';
+ const cols=['var(--acc)','var(--ok)','#ffd23f','#4cc9f0','#f72585','#fff'];
+ for(let i=0;i<n;i++){const c=document.createElement('i');c.style.cssText='left:'+Math.random()*100+'%;background:'+cols[i%cols.length]+';--x:'+(Math.random()*160-80)+'px;--r:'+(360+Math.random()*720)+'deg;--t:'+(1.8+Math.random()*1.6)+'s;--d:'+Math.random()*.5+'s';box.appendChild(c)}
+ document.body.appendChild(box);setTimeout(()=>box.remove(),4200);
+};
+const QUIPS=['Somewhere, a funny thought is loading…','Warming up the comedy muscles.','Stretch those thumbs.','Rumor has it somebody is about to say something unhinged.','Please remain seated and ridiculous.','The jokes are getting ready backstage.','Hold your applause until prompted.'];
+const HOLD=['type something hilarious…','be brave. be weird.','the funnier the better','no pressure (some pressure)','your mom will see this','say the quiet part out loud','make the host spit out a drink','keep it short, keep it spicy'];
 const sub=(H,u,which,rnd,idx)=>{const m=/^(\d+)\|(\d+)\|([\s\S]*)$/.exec((which===0?H.INPUTS:H.GUESSES)[u]||'');return m&&+m[1]===rnd&&+m[2]===idx&&m[3].trim()?m[3].trim():null};
 const fsub=(H,u)=>{const m=/^F\|([\s\S]*)$/.exec(H.INPUTS[u]||'');return m&&m[1].trim()?m[1].trim():null};
 const mine=(P,idx)=>{const m=/^(\d+)\|(\d+)\|/.exec((idx===0?P.input:P.guess)||'');return m};
 
 /* ---------- host engine ---------- */
 const setPhase=async(H,phase,extra,secs)=>{
- const G=H.G;G.step=(G.step||0)+1;G.skip=false;G.deadline=secs?Date.now()+secs*1000:0;
- G.pub=Object.assign({},G.pub,{phase,step:G.step,endsAt:G.deadline||null},extra||{});
+ const G=H.G;G.step=(G.step||0)+1;G.skip=false;G.skipAt=0;G.deadline=secs?Date.now()+secs*1000:0;
+ G.pub=Object.assign({},G.pub,{phase,step:G.step,endsAt:G.deadline||null,dur:secs||0,flush:null,dn:null,dk:null},extra||{});
  H.saveG();return G.pub;
 };
 async function beginAnswer(H){
@@ -122,14 +155,15 @@ async function finishGame(H){
 async function engine(H){
  const G=H.G;
  if(!G||H.STATUS!=='playing'||!G.pub||H.PUB.step!==G.step||busy)return;
- const now=Date.now(),up=G.skip||(G.deadline&&now>=G.deadline);
+ const now=Date.now(),ap=G.pub.phase==='answer'||G.pub.phase==='fanswer',up=G.skip||(G.skipAt&&now>=G.skipAt)||(G.deadline&&now>=G.deadline+(ap?GRACE:0));
  busy=true;
  try{
   const ph=G.pub.phase;
   if(ph==='answer'){
    const on=G.order.filter(u=>H.PL[u]&&H.PL[u].on!==false),r=G.rn+1,n=G.order.length;
-   let got=0;on.forEach(u=>{const p=G.order.indexOf(u);if(sub(H,u,0,r,p))got++;if(sub(H,u,1,r,(p-1+n)%n))got++});
-   if(got!==G.pub.got){G.pub.got=got;await H.update({'public/got':got})}
+   let got=0;const dn=[];on.forEach(u=>{const p=G.order.indexOf(u),a=!!sub(H,u,0,r,p),b=!!sub(H,u,1,r,(p-1+n)%n);if(a)got++;if(b)got++;if(a&&b)dn.push(G.scores[u].n)});
+   const dk=got+'|'+dn.join(',');
+   if(dk!==G.pub.dk){G.pub.dk=dk;G.pub.got=got;G.pub.dn=dn;await H.update({'public/got':got,'public/dn':dn,'public/dk':dk})}
    if(on.length&&got>=on.length*2||up)await startVoting(H);
   }else if(ph==='vote'){
    const m=G.matches[G.mi],el=eligible(H,m),v=el.filter(u=>H.VOTES[u]&&H.VOTES[u].startsWith(m.id+'|')).length;
@@ -138,8 +172,8 @@ async function engine(H){
   }else if(ph==='result'){
    if(G.skip||now>=G.nextAt)await nextMatch(H);
   }else if(ph==='fanswer'){
-   const on=G.order.filter(u=>H.PL[u]&&H.PL[u].on!==false),got=on.filter(u=>fsub(H,u)).length;
-   if(got!==G.pub.got){G.pub.got=got;await H.update({'public/got':got})}
+   const on=G.order.filter(u=>H.PL[u]&&H.PL[u].on!==false),dnu=on.filter(u=>fsub(H,u)),got=dnu.length,dn=dnu.map(u=>G.scores[u].n),dk=got+'|'+dn.join(',');
+   if(dk!==G.pub.dk){G.pub.dk=dk;G.pub.got=got;G.pub.dn=dn;await H.update({'public/got':got,'public/dn':dn,'public/dk':dk})}
    if(on.length&&got>=on.length||up)await startFinalVote(H);
   }else if(ph==='fvote'){
    const on=H.online(),v=on.filter(u=>/^F\|\d+$/.test(H.VOTES[u]||'')).length;
@@ -150,15 +184,97 @@ async function engine(H){
   }
  }catch(e){H.fail(e)}finally{busy=false}
 }
+setInterval(()=>{const H=HH;if(H&&H.G)engine(H)},700);
+let tickStep=-1,tickSec=-1;
 setInterval(()=>{
  const H=HH;if(!H||!H.G)return;
- engine(H);
- const el=document.getElementById('hcd');
- if(el){const d=H.G.deadline;el.textContent=d&&H.STATUS==='playing'?Math.max(0,Math.ceil((d-Date.now())/1000))+'s':''}
-},700);
+ const el=document.getElementById('hcd');if(!el)return;
+ const G=H.G,p=G.pub||{},sec=paintTimer(el,H.STATUS==='playing'?G.deadline:0,p.dur,p.phase);
+ if(sec<0)return;
+ if(tickStep!==p.step){tickStep=p.step;tickSec=-1}
+ if(sec!==tickSec){tickSec=sec;if(sec===0){if(p.phase==='answer'||p.phase==='fanswer')sfx.play('buzzer')}else if(sec<=5)sfx.play('hurry');else if(sec<=10)sfx.play('tick')}
+},250);
+/* host sounds when the game moves on, and a pop for every answer or vote that comes in */
+let hostStep=null,lastGot=0,lastVoted=0,seenDone=new Set();
+function hostSounds(p,st){
+ const key=st+'|'+p.phase+'|'+p.step;
+ if(hostStep===key){
+  if(N(p.got)>lastGot)sfx.play('pop');
+  if(N(p.voted)>lastVoted)sfx.play('blip');
+  lastGot=N(p.got);lastVoted=N(p.voted);return;
+ }
+ const first=hostStep===null;hostStep=key;lastGot=N(p.got);lastVoted=N(p.voted);seenDone=new Set();
+ if(first)return;
+ const ph=st==='done'?'done':p.phase;
+ if(ph==='answer'||ph==='fanswer')sfx.play('start');
+ else if(ph==='vote'||ph==='fvote')sfx.play('reveal');
+ else if(ph==='result'&&p.res){
+  const r=p.res,lo=N(r.a.v)<N(r.b.v)?r.a:r.b,hi=lo===r.a?r.b:r.a;
+  if(r.sweep){sfx.play('sweep');confetti(110)}
+  else if(N(r.a.v)===N(r.b.v)){sfx.play(N(r.a.v)?'blip':'boo')}
+  else{sfx.play('cheer');confetti(60);if(N(lo.v)===0&&N(hi.v)>1)setTimeout(()=>sfx.play('wah'),1500)}
+ }
+ else if(ph==='fresult'){sfx.play('win');confetti(90)}
+ else if(ph==='done'){sfx.play('over');confetti(140)}
+}
+
 
 /* ---------- views ---------- */
-const matchCard=(c,t,extra)=>'<div class="tp" style="text-align:left;cursor:default;margin:8px 0"><span class="d">'+c+'</span><br><b style="font-size:20px;white-space:normal">'+esc(t)+'</b>'+(extra||'')+'</div>';
+
+/* ---------- phone helpers: countdown, auto-send and sounds ---------- */
+let PP=null,ENDS={k:null,t:0},buzzed=-1,phKey=null;const sent={};
+/* the phone works out its own end time when it first sees a phase, so a wrong phone clock can't shorten the timer */
+const phEnd=p=>{if(ENDS.k!==p.step){const ms=(p.dur||0)*1000,clock=p.endsAt?p.endsAt-Date.now():0;ENDS.k=p.step;ENDS.t=Date.now()+((clock>0&&clock<ms-4000)?clock:ms-400)}return ENDS.t};
+const secOf=P=>P.secret&&P.pub&&P.secret.r===P.pub.round?P.secret:null;
+const lockedText=(P,k,sec)=>{
+ if(P.pub.phase==='fanswer'){const m=/^F\|([\s\S]*)$/.exec(P.input||'');return m?m[1].trim():''}
+ const m=/^(\d+)\|(\d+)\|([\s\S]*)$/.exec((k===0?P.input:P.guess)||'');
+ return m&&sec&&+m[1]===P.pub.round&&+m[2]===sec.l[k].i?m[3].trim():'';
+};
+function setLk(id,state,timed){
+ const e=document.getElementById(id);if(!e||e.dataset.s===state)return;
+ e.dataset.s=state;e.textContent=state==='ok'?'✓ locked in':state==='edit'?(timed?'✎ sends when time’s up':'not sent yet: tap lock in'):'';
+ e.style.color=state==='edit'?'var(--dim)':'';e.classList.remove('pop');if(state==='ok'){void e.offsetWidth;e.classList.add('pop')}
+}
+function lockUi(P,sec){
+ const p=P.pub||{};
+ const one=(inpId,lkId,ccId,k)=>{const inp=document.getElementById(inpId);if(!inp)return;const t=inp.value.trim(),l=lockedText(P,k,sec);
+  setLk(lkId,!t?(l?'ok':''):t===l?'ok':'edit',!!p.dur);const c=document.getElementById(ccId);if(c){c.textContent=inp.value.length+'/60';c.classList.toggle('lo',inp.value.length>=50)}};
+ if(p.phase==='answer'&&sec){one('t0','s0','c0',0);one('t1','s1','c1',1)}
+ else if(p.phase==='fanswer')one('tf','sfs','cf',0);
+}
+addEventListener('input',e=>{const t=e.target;if(PP&&t&&t.matches&&t.matches('#pbody input[type=text]'))lockUi(PP,secOf(PP))});
+/* send whatever is in the boxes (once per change); runs just before the timer ends, and when the host skips ahead */
+function flushDrafts(P){
+ const p=P.pub||{},send=(kind,full,key,done)=>{if(sent[key]===full)return;sent[key]=full;Promise.resolve(P.send(kind,full)).then(done).catch(()=>{delete sent[key]})};
+ if(p.phase==='answer'){
+  const sec=secOf(P);if(!sec)return;
+  [0,1].forEach(k=>{const e=document.getElementById('t'+k);if(!e)return;const t=e.value.trim().slice(0,60);if(!t)return;
+   const full=p.round+'|'+sec.l[k].i+'|'+t;if((k===0?P.input:P.guess)===full)return;
+   send(k===0?'inputs':'guesses',full,p.step+'|'+k)})
+ }else if(p.phase==='fanswer'){
+  const e=document.getElementById('tf');if(!e)return;const t=e.value.trim().slice(0,60);if(!t)return;
+  const full='F|'+t;if(P.input===full)return;send('inputs',full,p.step+'|f')
+ }
+}
+setInterval(()=>{
+ const P=PP;if(!P||!P.pub)return;
+ const p=P.pub,ph=p.phase,timed=p.dur&&(ph==='answer'||ph==='vote'||ph==='fanswer'||ph==='fvote'),end=timed?phEnd(p):0;
+ paintTimer(document.getElementById('pcd'),end,p.dur,ph);
+ if((ph==='answer'||ph==='fanswer')&&(p.flush||(timed&&end-Date.now()<=1300)))flushDrafts(P);
+ if(timed&&end-Date.now()<=0&&buzzed!==p.step){buzzed=p.step;try{navigator.vibrate&&navigator.vibrate(180)}catch(_){}}
+},250);
+function phoneSounds(p,st,name){
+ if(HH)return; /* the host's own device already plays the big sounds */
+ const key=st+'|'+p.phase+'|'+p.step;if(key===phKey)return;
+ const first=phKey===null;phKey=key;if(first)return;
+ const ph=st==='done'?'done':p.phase;
+ if(ph==='answer'||ph==='vote'||ph==='fanswer'||ph==='fvote')sfx.play('whoosh');
+ else if(ph==='result'&&p.res){const r=p.res,w=winner(r),me=r.a.n===name?'a':r.b.n===name?'b':'';
+  if(me&&w===me){sfx.play('cheer');confetti(60)}else if(me&&w)sfx.play('wah')}
+ else if(ph==='fresult'){const top=(p.fres||[])[0];if(top&&top.n===name&&N(top.v)>0){sfx.play('win');confetti(80)}}
+ else if(ph==='done'){const b=p.board||[],top=b.length?N(b[0].s):0;if(top>0&&b.filter(x=>N(x.s)===top).some(x=>x.n===name)){sfx.play('over');confetti(120)}}
+}
 
 run({
  game:'clapback',
@@ -195,127 +311,138 @@ run({
  },
  async hostClick(act,b,H){
   const G=H.G;
-  if(act==='skip'){if(G){G.skip=true}}
+  if(act==='skip'){if(G){const ph=G.pub&&G.pub.phase;if(ph==='answer'||ph==='fanswer'){G.skipAt=Date.now()+1800;G.pub.flush=1;H.saveG();await H.update({'public/flush':1})}else G.skip=true}}
   else if(act==='again'){H.G=null;H.saveG();await H.update({status:'lobby',reveal:null,inputs:null,votes:null,guesses:null,secret:null,public:{round:0}})}
  },
  hostRender(H,el){
   HH=H;engine(H);
   const p=H.PUB,ph=p.phase,st=H.STATUS;
-  const cd='<span class="pill" id="hcd"></span>';
+  hostSounds(p,st);
+  const cd=timerHtml('hcd');
   if(st==='done'||ph==='done'){
    const b=p.board||[],top=b.length?N(b[0].s):0,w=b.filter(x=>N(x.s)===top).map(x=>x.n);
-   setView(el,'done','<h1 class="ctr">game over<span class="a">_</span></h1><p class="ctr" id="hw"></p><div id="hb"></div><p><button class="btn big" data-act="again">play again</button></p>');
-   $('#hw').innerHTML=(w.length>1?'tie between ':'winner: ')+'<b class="a">'+esc(w.join(', '))+'</b> with '+top+' points';
-   $('#hb').innerHTML=boardHtml(b,true);return;
+   setView(el,'done','<h1 class="ctr">game over<span class="a">_</span></h1><div class="ctr"><span class="crown">👑</span></div><p class="banner" id="hw"></p><div id="hb"></div><p><button class="btn big" data-act="again">play again</button></p>');
+   $('#hw').innerHTML=(w.length>1?'tie! ':'')+esc(w.join(' & '))+'<br><span class="d" style="font-size:16px;font-weight:400">'+top+' points</span>';
+   put($('#hb'),boardHtml(b,true));return;
   }
   if(ph==='answer'||ph==='fanswer'){
-   setView(el,'ha'+ph+p.round,'<p class="d ctr" id="hr"></p><h1 class="ctr" id="ht"></h1><p class="ctr">'+cd+'</p><p class="ctr" id="hg"></p><p class="ctr d">Answer on your phones. Be funny.</p><div id="hb"></div><p class="ctr"><button data-act="skip">skip to voting</button></p>');
-   $('#hr').textContent=p.final?'last word':'round '+N(p.round)+' of '+N(p.rounds)+(N(p.mult)>1?' · x'+N(p.mult)+' points':'');
-   $('#ht').textContent=p.final?p.q:'write your answers';
+   setView(el,'ha'+ph+p.round,'<p class="d ctr" id="hr"></p><div class="cbq" id="ht"></div>'+cd+'<p class="ctr" id="hg"></p><div class="chipsrow" id="hw"></div><p class="ctr d">Answer on your phones. Be funny.</p><div id="hb"></div><p class="ctr"><button data-act="skip">skip to voting</button></p>');
+   $('#hr').textContent=p.final?'last word · everyone answers':'round '+N(p.round)+' of '+N(p.rounds)+(N(p.mult)>1?' · x'+N(p.mult)+' points':'');
+   $('#ht').textContent=p.final?p.q:'Everybody write something funny ✍️';
+   $('#hg').innerHTML='<b class="a">'+N(p.got)+' / '+N(p.need)+'</b> answers in';
+   const dn=p.dn||[];
+   put($('#hw'),(p.board||[]).map(x=>{const d=dn.includes(x.n),nw=d&&!seenDone.has(x.n);return'<span class="who'+(d?' dn':'')+(nw?' nw':'')+'">'+esc(x.n)+'</span>'}).join(''));
+   dn.forEach(n=>seenDone.add(n));
+   put($('#hb'),boardHtml(p.board));return;
   }
-  if(ph==='answer'||ph==='fanswer'){$('#hg').innerHTML='<b class="a">'+N(p.got)+' / '+N(p.need)+'</b> answers in';$('#hb').innerHTML=boardHtml(p.board);return}
   if(ph==='vote'&&p.match){
    const m=p.match;
-   setView(el,'hv'+m.id,'<p class="d ctr" id="hr"></p><h1 class="ctr" id="hq"></h1><p class="ctr">'+cd+'</p><div id="hab"></div><p class="ctr" id="hg"></p><p class="ctr"><button data-act="skip">show result now</button></p>');
+   setView(el,'hv'+m.id,'<p class="d ctr" id="hr"></p><div class="cbq" id="hq"></div>'+cd+'<div class="vsrow" id="hab"></div><p class="ctr" id="hg"></p><p class="ctr"><button data-act="skip">show result now</button></p>');
    $('#hr').textContent='matchup '+N(m.n)+' of '+N(m.of);$('#hq').textContent=m.q;
-   $('#hab').innerHTML=matchCard('A',m.a)+matchCard('B',m.b);
+   put($('#hab'),vcard('A',m.a)+'<div class="vsb">VS</div>'+vcard('B',m.b));
+   $('#hg').innerHTML='<b class="a">'+N(p.voted)+' / '+N(p.need)+'</b> votes in. vote on your phones.';return;
   }
-  if(ph==='vote'){$('#hg').innerHTML='<b class="a">'+N(p.voted)+' / '+N(p.need)+'</b> votes in. vote on your phones.';return}
   if(ph==='result'&&p.res){
    const r=p.res;
-   setView(el,'hres'+(p.match?p.match.id:''),'<h1 class="ctr" id="hq"></h1><div id="hab"></div><p class="ctr a" id="hs"></p><div id="hb"></div><p class="ctr"><button class="btn big" data-act="skip">next ▶</button></p>');
+   setView(el,'hres'+(p.match?p.match.id:'')+'.'+p.step,'<div class="cbq" id="hq"></div><div class="vsrow" id="hab"></div><p class="banner" id="hs"></p><div id="hb"></div><p class="ctr"><button class="btn big" data-act="skip">next ▶</button></p>');
    $('#hq').textContent=r.q;
-   const w=N(r.a.v)===N(r.b.v)?'':N(r.a.v)>N(r.b.v)?'a':'b';
-   const card=(l,x)=>matchCard(l+' · '+esc(x.n),x.t,'<br><b class="a">'+N(x.v)+' vote'+(N(x.v)===1?'':'s')+' · +'+N(x.p)+'</b>').replace('<div class="tp"','<div class="tp"'+(w===l.toLowerCase()?' aria-pressed="true"':''));
-   $('#hab').innerHTML=card('A',r.a)+card('B',r.b);
-   $('#hs').textContent=r.sweep?'CLEAN SWEEP! bonus points.':'';
-   $('#hb').innerHTML=boardHtml(p.board);return;
+   const w=winner(r),tot=N(r.a.v)+N(r.b.v);
+   put($('#hab'),rcard('A',r.a,tot,w)+'<div class="vsb">VS</div>'+rcard('B',r.b,tot,w));
+   $('#hs').textContent=r.sweep?'CLEAN SWEEP! 🧹 bonus points':(!tot?'nobody voted. tough crowd.':(!w?'a tie! 🤝':''));
+   put($('#hb'),boardHtml(p.board));return;
   }
   if(ph==='fvote'&&p.answers){
-   setView(el,'hfv','<p class="d ctr">last word</p><h1 class="ctr" id="hq"></h1><p class="ctr">'+cd+'</p><div id="hab"></div><p class="ctr" id="hg"></p><p class="ctr"><button data-act="skip">show result now</button></p>');
+   setView(el,'hfv','<p class="d ctr">last word · pick your favorite</p><div class="cbq" id="hq"></div>'+cd+'<div id="hab"></div><p class="ctr" id="hg"></p><p class="ctr"><button data-act="skip">show result now</button></p>');
    $('#hq').textContent=p.q;
-   $('#hab').innerHTML=p.answers.map((t,k)=>matchCard(String(k+1),t)).join('');
+   put($('#hab'),p.answers.map((t,k)=>'<div class="cbc num" style="animation-delay:'+k*80+'ms"><span class="lt">'+(k+1)+'</span>'+esc(t)+'</div>').join(''));
+   $('#hg').innerHTML='<b class="a">'+N(p.voted)+' / '+N(p.need)+'</b> votes in. pick your favorite on your phone.';return;
   }
-  if(ph==='fvote'){$('#hg').innerHTML='<b class="a">'+N(p.voted)+' / '+N(p.need)+'</b> votes in. pick your favorite on your phone.';return}
   if(ph==='fresult'){
-   setView(el,'hfr','<h1 class="ctr" id="hq"></h1><div id="hab"></div><div id="hb"></div><p class="ctr"><button class="btn big" data-act="skip">final scores ▶</button></p>');
+   setView(el,'hfr','<div class="cbq" id="hq"></div><div id="hab"></div><div id="hb"></div><p class="ctr"><button class="btn big" data-act="skip">final scores ▶</button></p>');
    $('#hq').textContent=p.q;
-   $('#hab').innerHTML=(p.fres||[]).map(x=>matchCard(esc(x.n),x.t,'<br><b class="a">'+N(x.v)+' vote'+(N(x.v)===1?'':'s')+' · +'+N(x.p)+'</b>')).join('');
-   $('#hb').innerHTML=boardHtml(p.board);return;
+   put($('#hab'),fcards(p.fres||[]));
+   put($('#hb'),boardHtml(p.board));return;
   }
  },
  /* ---------- phones ---------- */
  playerRender(P,el){
-  const st=P.status,p=P.pub||{},ph=p.phase,me=P.uid,list=Object.values(P.players||{});
+  PP=P;
+  const st=P.status,p=P.pub||{},ph=p.phase,me=P.uid,list=Object.values(P.players||{}),mine_=P.players&&P.players[me]?P.players[me].name:'';
   if(st===null)return;
+  phoneSounds(p,st,mine_);
+  const pcd=timerHtml('pcd');
   if(st==='lobby'){
-   setView(el,'lobby','<div id="wait" class="ctr d"></div>');
-   $('#wait').innerHTML='<p>'+list.length+' player'+(list.length===1?'':'s')+' in the room:</p><p>'+list.map(x=>esc(x.name)).join(', ')+'</p><p>Waiting for the host to start.</p>';return;
+   setView(el,'lobby','<div class="wait"><span class="big-e">🎤</span><p><b id="wn"></b></p><div class="pchips" id="wl"></div><div class="dots3"><i></i><i></i><i></i></div><p class="d">Waiting for the host to start.</p></div>');
+   $('#wn').textContent=list.length+' player'+(list.length===1?'':'s')+' in the room';
+   put($('#wl'),list.map(x=>'<span>'+esc(x.name)+'</span>').join(''));return;
   }
   if(st==='done'||ph==='done'){
-   setView(el,'done','<h1 class="ctr">game over<span class="a">_</span></h1><div id="b"></div><p class="d ctr">Waiting for the host to play again.</p>');
-   $('#b').innerHTML=boardHtml(p.board,true);return;
+   const b=p.board||[],top=b.length?N(b[0].s):0,won=b.length&&top>0&&b.filter(x=>N(x.s)===top).some(x=>x.n===mine_);
+   setView(el,'done'+(won?'w':''),'<h1 class="ctr">game over<span class="a">_</span></h1>'+(won?'<div class="ctr"><span class="crown">👑</span></div><p class="banner">you won!</p>':'')+'<div id="b"></div><p class="d ctr">Waiting for the host to play again.</p>');
+   put($('#b'),boardHtml(b,true));return;
   }
   if(ph==='answer'){
    const sec=P.secret&&P.secret.r===p.round?P.secret:null;
-   if(!sec){setView(el,'noans','<p class="ctr d">You joined mid-game. Sit tight and vote on the matchups.</p>');return}
-   setView(el,'ans'+p.round,'<p class="d ctr">round '+N(p.round)+' of '+N(p.rounds)+'</p><h2>prompt 1</h2><p><b id="q0"></b></p><input type="text" id="t0" data-enter="s0" maxlength="60" autocomplete="off" aria-label="Answer 1"><p><button class="btn big" data-act="s0">lock in answer</button> <span class="u" id="s0"></span></p><h2>prompt 2</h2><p><b id="q1"></b></p><input type="text" id="t1" data-enter="s1" maxlength="60" autocomplete="off" aria-label="Answer 2"><p><button class="btn big" data-act="s1">lock in answer</button> <span class="u" id="s1"></span></p>');
+   if(!sec){setView(el,'noans','<div class="wait"><span class="big-e">🍿</span><p>You joined mid-game.<br>Sit tight and vote on the matchups.</p></div>');return}
+   const box=k=>'<div class="pq"><small>PROMPT '+(k+1)+' OF 2</small><span id="q'+k+'"></span></div><div class="pin"><input type="text" id="t'+k+'" data-enter="s'+k+'" maxlength="60" autocomplete="off" aria-label="Answer '+(k+1)+'" placeholder="'+esc(pick(HOLD))+'"><span class="cc" id="c'+k+'">0/60</span></div><p><button class="btn big" data-act="s'+k+'">lock in answer</button><span class="lk" id="s'+k+'"></span></p>';
+   setView(el,'ans'+p.round,pcd+'<p class="d ctr">round '+N(p.round)+' of '+N(p.rounds)+'</p>'+box(0)+box(1)+(p.dur?'<p class="hint">Whatever is in the boxes gets sent automatically when the timer runs out.</p>':''));
    $('#q0').textContent=sec.l[0].t;$('#q1').textContent=sec.l[1].t;
-   [0,1].forEach(k=>{const m=mine(P,k);$('#s'+k).textContent=m&&+m[1]===p.round&&+m[2]===sec.l[k].i?'✓ locked in':''});
-   return;
+   lockUi(P,sec);return;
   }
   if(ph==='vote'&&p.match){
    const m=p.match,own=P.secret&&P.secret.mine===m.id;
-   setView(el,'v'+m.id+(own?'o':''),'<p class="d ctr">matchup '+N(m.n)+' of '+N(m.of)+'</p><h2 id="q"></h2>'+(own?'<p class="ctr">This one has your answer in it. Sit back and watch.</p>':'<p class="d">Which answer is funnier?</p><div class="topics" id="opts"></div><p class="ctr d" id="vs"></p>'));
+   setView(el,'v'+m.id+(own?'o':''),pcd+'<p class="d ctr">matchup '+N(m.n)+' of '+N(m.of)+'</p><div class="cbq" id="q"></div>'+(own?'<div class="wait"><span class="big-e">😬</span><p>This one has your answer in it.<br>Sit back and watch.</p></div>':'<p class="d ctr">Which answer is funnier?</p><div id="opts"></div><p class="ctr d" id="vs"></p>'));
    $('#q').textContent=m.q;
    if(!own){
-    $('#opts').innerHTML=['A','B'].map(l=>'<button class="tp" data-act="vote" data-v="'+l+'" aria-pressed="'+(P.vote===m.id+'|'+l)+'"><b>'+l+'</b><br><span style="white-space:normal">'+esc(l==='A'?m.a:m.b)+'</span></button>').join('');
+    const nw=!$('#opts')._h;
+    put($('#opts'),['A','B'].map(l=>'<button class="vbtn" data-act="vote" data-v="'+l+'" aria-pressed="'+(P.vote===m.id+'|'+l)+'"'+(nw?'':' style="animation:none"')+'><span class="lt">'+l+'</span>'+esc(l==='A'?m.a:m.b)+'</button>').join(''));
     $('#vs').textContent=P.vote&&P.vote.startsWith(m.id+'|')?'vote locked in. you can change it until time is up.':'';
    }
    return;
   }
   if(ph==='result'&&p.res){
-   const r=p.res;
-   setView(el,'res'+(p.match?p.match.id:'')+r.a.v+r.b.v,'<h2 id="q"></h2><div id="ab"></div><p class="ctr a" id="sw"></p><div id="b"></div>');
+   const r=p.res,w=winner(r),tot=N(r.a.v)+N(r.b.v);
+   setView(el,'res'+(p.match?p.match.id:'')+'.'+p.step,'<div class="cbq" id="q"></div><div class="vsrow" id="ab"></div><p class="banner" id="sw"></p><div id="b"></div>');
    $('#q').textContent=r.q;
-   $('#ab').innerHTML=matchCard('A · '+esc(r.a.n),r.a.t,'<br><b class="a">'+N(r.a.v)+' vote'+(N(r.a.v)===1?'':'s')+' · +'+N(r.a.p)+'</b>')+matchCard('B · '+esc(r.b.n),r.b.t,'<br><b class="a">'+N(r.b.v)+' vote'+(N(r.b.v)===1?'':'s')+' · +'+N(r.b.p)+'</b>');
-   $('#sw').textContent=r.sweep?'CLEAN SWEEP! bonus points.':'';
-   $('#b').innerHTML=boardHtml(p.board);return;
+   put($('#ab'),rcard('A',r.a,tot,w)+rcard('B',r.b,tot,w));
+   $('#sw').textContent=r.sweep?'CLEAN SWEEP! 🧹':'';
+   put($('#b'),boardHtml(p.board));return;
   }
   if(ph==='fanswer'){
-   setView(el,'fa','<p class="d ctr">last word · everyone answers</p><h2 id="q"></h2><input type="text" id="tf" data-enter="sf" maxlength="60" autocomplete="off" aria-label="Your answer"><p><button class="btn big" data-act="sf">lock in answer</button> <span class="u" id="sfs"></span></p>');
-   $('#q').textContent=p.q;$('#sfs').textContent=/^F\|/.test(P.input||'')?'✓ locked in':'';return;
+   setView(el,'fa',pcd+'<p class="d ctr">last word · everyone answers</p><div class="pq"><small>LAST WORD</small><span id="q"></span></div><div class="pin"><input type="text" id="tf" data-enter="sf" maxlength="60" autocomplete="off" aria-label="Your answer" placeholder="'+esc(pick(HOLD))+'"><span class="cc" id="cf">0/60</span></div><p><button class="btn big" data-act="sf">lock in answer</button><span class="lk" id="sfs"></span></p>'+(p.dur?'<p class="hint">Whatever is in the box gets sent automatically when the timer runs out.</p>':''));
+   $('#q').textContent=p.q;lockUi(P,null);return;
   }
   if(ph==='fvote'&&p.answers){
    const own=P.secret&&typeof P.secret.own==='number'?P.secret.own:-1;
-   setView(el,'fv'+own,'<p class="d ctr">last word · pick your favorite</p><h2 id="q"></h2><div class="topics" id="opts"></div><p class="ctr d" id="vs"></p>');
+   setView(el,'fv'+own,pcd+'<p class="d ctr">last word · pick your favorite</p><div class="cbq" id="q"></div><div id="opts"></div><p class="ctr d" id="vs"></p>');
    $('#q').textContent=p.q;
-   $('#opts').innerHTML=p.answers.map((t,k)=>'<button class="tp" data-act="fvote" data-v="'+k+'" '+(k===own?'disabled':'')+' aria-pressed="'+(P.vote==='F|'+k)+'"><span style="white-space:normal">'+esc(t)+(k===own?' (yours)':'')+'</span></button>').join('');
+   const nw=!$('#opts')._h;
+   put($('#opts'),p.answers.map((t,k)=>'<button class="vbtn" data-act="fvote" data-v="'+k+'" '+(k===own?'disabled ':'')+'aria-pressed="'+(P.vote==='F|'+k)+'"'+(nw?'':' style="animation:none"')+'><span class="lt">'+(k+1)+'</span>'+esc(t)+(k===own?' (yours)':'')+'</button>').join(''));
    $('#vs').textContent=/^F\|/.test(P.vote||'')?'vote locked in. you can change it until time is up.':'';return;
   }
   if(ph==='fresult'){
-   setView(el,'fr','<h2 id="q"></h2><div id="ab"></div><div id="b"></div>');
+   setView(el,'fr','<div class="cbq" id="q"></div><div id="ab"></div><div id="b"></div>');
    $('#q').textContent=p.q;
-   $('#ab').innerHTML=(p.fres||[]).map(x=>matchCard(esc(x.n),x.t,'<br><b class="a">'+N(x.v)+' vote'+(N(x.v)===1?'':'s')+' · +'+N(x.p)+'</b>')).join('');
-   $('#b').innerHTML=boardHtml(p.board);return;
+   put($('#ab'),fcards(p.fres||[]));
+   put($('#b'),boardHtml(p.board));return;
   }
-  setView(el,'wait','<p class="ctr d">get ready…</p>');
+  setView(el,'wait','<div class="wait"><span class="big-e">🎭</span><p class="q">'+esc(pick(QUIPS))+'</p><div class="dots3"><i></i><i></i><i></i></div></div>');
  },
  async playerClick(act,b,P){
   const p=P.pub||{};
   if(act==='s0'||act==='s1'){
    const k=+act[1],sec=P.secret;if(!sec||sec.r!==p.round)return;
    const t=($('#t'+k).value||'').trim().slice(0,60);if(!t){$('#t'+k).focus();return}
-   await P.send(k===0?'inputs':'guesses',p.round+'|'+sec.l[k].i+'|'+t);
+   const full=p.round+'|'+sec.l[k].i+'|'+t;sent[p.step+'|'+k]=full;await P.send(k===0?'inputs':'guesses',full);sfx.play('ding');
   }else if(act==='vote'){
    if(p.phase!=='vote'||!p.match)return;
-   await P.send('votes',p.match.id+'|'+b.dataset.v);
+   await P.send('votes',p.match.id+'|'+b.dataset.v);sfx.play('blip');
   }else if(act==='sf'){
    const t=($('#tf').value||'').trim().slice(0,60);if(!t){$('#tf').focus();return}
-   await P.send('inputs','F|'+t);
+   sent[p.step+'|f']='F|'+t;await P.send('inputs','F|'+t);sfx.play('ding');
   }else if(act==='fvote'){
    if(p.phase!=='fvote')return;
-   await P.send('votes','F|'+b.dataset.v);
+   await P.send('votes','F|'+b.dataset.v);sfx.play('blip');
   }
  }
 });
