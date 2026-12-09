@@ -4,6 +4,7 @@
    The host's device runs the game; phones only ever see their own prompts. */
 import{run,$,esc,shuffle,ls,setView,pick}from'./roomkit.js';
 import{sfx}from'./sfx.js';
+import{put,timerHtml,paintTimer,confetti,endOf}from'./fun.js';
 const N=x=>Number(x)||0;
 const SETKEY='kj-clapback-live-settings',VOTE_SECS=25,FVOTE_SECS=40,RESULT_MS=7000,GRACE=3200;
 /* GRACE: after the answer timer ends the host waits a few seconds so every phone has time to send what is in its box */
@@ -28,34 +29,12 @@ let HH=null,busy=false;
 const board=sc=>Object.values(sc).map(x=>({n:x.n,s:x.s})).sort((a,b)=>b.s-a.s);
 const MEDAL=['🥇','🥈','🥉'];
 const boardHtml=(b,final)=>{const mx=Math.max(1,...(b||[]).map(x=>N(x.s)));return'<h2>'+(final?'final scores':'scores')+'</h2><div class="sbd">'+(b||[]).map((x,i)=>'<div class="r" style="--w:'+Math.round(N(x.s)/mx*100)+'%;animation-delay:'+i*60+'ms"><span>'+(N(x.s)>0&&MEDAL[i]?MEDAL[i]+' ':'')+esc(x.n)+'</span><b class="a">'+N(x.s)+'</b></div>').join('')+'</div>'};
-/* set innerHTML only when it changed, so animations don't restart on every live update */
-const put=(el,h)=>{if(el&&el._h!==h){el._h=h;el.innerHTML=h}};
 /* answer cards */
 const vcard=(l,t)=>'<div class="cbc '+l.toLowerCase()+'"><span class="lt">'+l+'</span>'+esc(t)+'</div>';
 const votes=x=>N(x.v)+' vote'+(N(x.v)===1?'':'s')+' · +'+N(x.p);
 const rcard=(l,x,tot,w)=>'<div class="cbc '+l.toLowerCase()+(w===l.toLowerCase()?' win':w?' lose':'')+'"><span class="by"><b>'+esc(x.n)+'</b> wrote</span><span class="lt">'+l+'</span>'+esc(x.t)+'<div class="meter" style="--w:'+(tot?Math.round(N(x.v)/tot*100):0)+'%"><i></i></div><span class="vt">'+votes(x)+'</span></div>';
 const winner=r=>N(r.a.v)===N(r.b.v)?'':N(r.a.v)>N(r.b.v)?'a':'b';
 const fcards=rows=>{const tot=rows.reduce((a,x)=>a+N(x.v),0),top=rows.length?N(rows[0].v):0;return rows.map((x,k)=>'<div class="cbc num'+(top>0&&N(x.v)===top?' win':'')+'" style="animation-delay:'+k*90+'ms"><span class="by"><b>'+esc(x.n)+'</b> wrote</span>'+esc(x.t)+'<div class="meter" style="--w:'+(tot?Math.round(N(x.v)/tot*100):0)+'%"><i></i></div><span class="vt">'+votes(x)+'</span></div>').join('')};
-/* countdown bar */
-const timerHtml=id=>'<div class="cbt none" id="'+id+'"><div class="tr"><i></i></div><b></b></div>';
-const paintTimer=(el,end,dur,phase)=>{
- if(!el)return -1;
- if(!end||!dur){el.classList.add('none');return -1}
- el.classList.remove('none');
- const ms=end-Date.now(),sec=Math.max(0,Math.ceil(ms/1000)),b=el.querySelector('b'),txt=ms<=0?((phase==='answer'||phase==='fanswer')?'time’s up!':'0s'):sec+'s';
- if(b.textContent!==txt)b.textContent=txt;
- el.style.setProperty('--p',Math.max(0,Math.min(1,ms/(dur*1000))).toFixed(3));
- el.classList.toggle('hot',ms>0&&sec<=10);el.classList.toggle('hurry',ms>0&&sec<=5);el.classList.toggle('done',ms<=0);
- return ms<=0?0:sec;
-};
-/* confetti */
-const confetti=(n=70)=>{
- if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
- const box=document.createElement('div');box.className='cfx';
- const cols=['var(--acc)','var(--ok)','#ffd23f','#4cc9f0','#f72585','#fff'];
- for(let i=0;i<n;i++){const c=document.createElement('i');c.style.cssText='left:'+Math.random()*100+'%;background:'+cols[i%cols.length]+';--x:'+(Math.random()*160-80)+'px;--r:'+(360+Math.random()*720)+'deg;--t:'+(1.8+Math.random()*1.6)+'s;--d:'+Math.random()*.5+'s';box.appendChild(c)}
- document.body.appendChild(box);setTimeout(()=>box.remove(),4200);
-};
 const QUIPS=['Somewhere, a funny thought is loading…','Warming up the comedy muscles.','Stretch those thumbs.','Rumor has it somebody is about to say something unhinged.','Please remain seated and ridiculous.','The jokes are getting ready backstage.','Hold your applause until prompted.'];
 const HOLD=['type something hilarious…','be brave. be weird.','the funnier the better','no pressure (some pressure)','your mom will see this','say the quiet part out loud','make the host spit out a drink','keep it short, keep it spicy'];
 const sub=(H,u,which,rnd,idx)=>{const m=/^(\d+)\|(\d+)\|([\s\S]*)$/.exec((which===0?H.INPUTS:H.GUESSES)[u]||'');return m&&+m[1]===rnd&&+m[2]===idx&&m[3].trim()?m[3].trim():null};
@@ -222,9 +201,7 @@ function hostSounds(p,st){
 /* ---------- views ---------- */
 
 /* ---------- phone helpers: countdown, auto-send and sounds ---------- */
-let PP=null,ENDS={k:null,t:0},buzzed=-1,phKey=null;const sent={};
-/* the phone works out its own end time when it first sees a phase, so a wrong phone clock can't shorten the timer */
-const phEnd=p=>{if(ENDS.k!==p.step){const ms=(p.dur||0)*1000,clock=p.endsAt?p.endsAt-Date.now():0;ENDS.k=p.step;ENDS.t=Date.now()+((clock>0&&clock<ms-4000)?clock:ms-400)}return ENDS.t};
+let PP=null,buzzed=-1,phKey=null;const sent={};
 const secOf=P=>P.secret&&P.pub&&P.secret.r===P.pub.round?P.secret:null;
 const lockedText=(P,k,sec)=>{
  if(P.pub.phase==='fanswer'){const m=/^F\|([\s\S]*)$/.exec(P.input||'');return m?m[1].trim():''}
@@ -259,7 +236,7 @@ function flushDrafts(P){
 }
 setInterval(()=>{
  const P=PP;if(!P||!P.pub)return;
- const p=P.pub,ph=p.phase,timed=p.dur&&(ph==='answer'||ph==='vote'||ph==='fanswer'||ph==='fvote'),end=timed?phEnd(p):0;
+ const p=P.pub,ph=p.phase,timed=p.dur&&(ph==='answer'||ph==='vote'||ph==='fanswer'||ph==='fvote'),end=timed?endOf(p):0;
  paintTimer(document.getElementById('pcd'),end,p.dur,ph);
  if((ph==='answer'||ph==='fanswer')&&(p.flush||(timed&&end-Date.now()<=1300)))flushDrafts(P);
  if(timed&&end-Date.now()<=0&&buzzed!==p.step){buzzed=p.step;try{navigator.vibrate&&navigator.vibrate(180)}catch(_){}}

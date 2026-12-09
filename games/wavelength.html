@@ -5,13 +5,15 @@
 <meta name="description" content="A party game of reading minds. One player sees a secret number from 1 to 10 and gives a clue. Everyone else guesses it on their own phone.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap">
 <link rel="stylesheet" href="games.css">
-<script>try{var s=localStorage.getItem('kj-theme');if(s)document.documentElement.dataset.theme=s}catch(e){}</script></head><body>
+<link rel="stylesheet" href="fun.css">
+<link rel="stylesheet" href="wavelength.css">
+<script>try{var s=localStorage.getItem('kj-theme');if(s)document.documentElement.dataset.theme=s}catch(e){}</script></head><body class="wl fun">
 <div class="wrap">
- <div class="bar"><a href="../">&larr; kevinjacob</a><a href="./">games</a><span class="sp">wavelength</span><button id="thm" class="tb" aria-label="Change theme">theme</button></div>
+ <div class="bar"><a href="../">&larr; kevinjacob</a><a href="./">games</a><span class="sp">wavelength</span><button id="snd" class="tb" aria-label="Turn sound on or off">sound: on</button><button id="thm" class="tb" aria-label="Change theme">theme</button></div>
  <p class="a" id="err" role="alert" hidden></p>
 
  <section id="home">
-  <h1>Wavelength<span class="a">_</span></h1>
+  <h1 class="wltitle"><span>W</span><span>a</span><span>v</span><span>e</span><span>l</span><span>e</span><span>n</span><span>g</span><span>t</span><span>h</span><span class="a">~</span></h1>
   <button type="button" class="gcard" id="topbtn" aria-expanded="false" style="width:100%;text-align:left;font:inherit;cursor:pointer"><span id="topscore" class="d">loading...</span><br><span class="d" id="topmore">tap for the top 20 &#9662;</span></button>
   <div id="lbwrap" hidden>
    <h2>scoreboard</h2>
@@ -39,6 +41,9 @@
   <h1>set up the game<span class="a">_</span></h1>
   <h2>rounds</h2>
   <div class="row"><span>how many rounds</span><span class="step"><button id="rm" aria-label="Fewer rounds">&minus;</button><b id="rv">6</b><button id="rp" aria-label="More rounds">+</button></span></div>
+  <h2>timer</h2>
+  <p class="d">How long the clue-giver and the guessers get each round. Whatever the clue-giver has typed is sent when time runs out.</p>
+  <div class="topics" id="secs"></div>
   <h2>packs</h2>
   <p class="d" id="phint"></p>
   <div class="topics" id="packs"></div>

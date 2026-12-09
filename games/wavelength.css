@@ -1,0 +1,61 @@
+/* Wavelength: the lively skin (body.wl). Shared bits (timer, confetti, waiting screens) live in fun.css. */
+body.wl .wrap:has(#hplay:not([hidden])){max-width:820px}
+
+/* ---- title ---- */
+.wltitle{display:flex;justify-content:center;flex-wrap:wrap;font-size:clamp(34px,10.5vw,64px);margin:6px 0 10px}
+.wltitle span{display:inline-block;animation:wl-wave 2.2s ease-in-out infinite}
+.wltitle span:nth-child(odd){color:var(--acc)}.wltitle span:nth-child(even){color:var(--ok)}
+.wltitle span:nth-child(2){animation-delay:.1s}.wltitle span:nth-child(3){animation-delay:.2s}.wltitle span:nth-child(4){animation-delay:.3s}
+.wltitle span:nth-child(5){animation-delay:.4s}.wltitle span:nth-child(6){animation-delay:.5s}.wltitle span:nth-child(7){animation-delay:.6s}
+.wltitle span:nth-child(8){animation-delay:.7s}.wltitle span:nth-child(9){animation-delay:.8s}.wltitle span:nth-child(10){animation-delay:.9s}.wltitle span:nth-child(11){animation-delay:1s}
+@keyframes wl-wave{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+body.wl .btn,body.wl .nums button{transition:transform .12s,border-color .15s,background .15s}
+body.wl .btn:active{transform:scale(.95)}
+body.wl .big{box-shadow:0 4px 0 rgba(0,0,0,.25)}
+body.wl .big:active{box-shadow:0 1px 0 rgba(0,0,0,.25);transform:translateY(3px) scale(.99)}
+
+/* ---- the scale ---- */
+body.wl .spec .pr{font-size:clamp(19px,5vw,26px);padding:12px 14px;border:2px solid var(--acc);border-radius:16px;background:var(--panel);box-shadow:0 5px 0 var(--acc);animation:cb-pop .5s cubic-bezier(.2,1.6,.4,1) both;overflow-wrap:anywhere}
+body.wl .sbar{height:20px;border-radius:99px;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+body.wl .sbar b{animation:wl-drop .55s cubic-bezier(.2,1.8,.4,1) both;font-size:13px;padding:4px 9px;border-radius:8px}
+body.wl .sbar b.t{animation-delay:.35s}
+body.wl .sbar b.g{animation-delay:.15s}
+@keyframes wl-drop{0%{transform:translate(-50%,-40px) scale(.4);opacity:0}100%{transform:translate(-50%,0) scale(1);opacity:1}}
+body.wl .ends{font-weight:700}
+
+/* ---- phone number pad ---- */
+body.wl .nums{gap:10px}
+body.wl .nums button{padding:16px 0;font-size:24px;border-radius:14px;border-width:2px;box-shadow:0 3px 0 rgba(0,0,0,.18);animation:cb-pop .4s cubic-bezier(.2,1.6,.4,1) both}
+body.wl .nums button:nth-child(2){animation-delay:.04s}body.wl .nums button:nth-child(3){animation-delay:.08s}body.wl .nums button:nth-child(4){animation-delay:.12s}body.wl .nums button:nth-child(5){animation-delay:.16s}
+body.wl .nums button:nth-child(6){animation-delay:.2s}body.wl .nums button:nth-child(7){animation-delay:.24s}body.wl .nums button:nth-child(8){animation-delay:.28s}body.wl .nums button:nth-child(9){animation-delay:.32s}body.wl .nums button:nth-child(10){animation-delay:.36s}
+body.wl .nums button:active{transform:translateY(3px) scale(.96);box-shadow:none}
+body.wl .nums button[aria-pressed="true"]{background:var(--acc);color:var(--onacc);border-color:var(--acc);transform:scale(1.08);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 30%,transparent)}
+body.wl .nums.fixed button{animation:none}
+
+/* ---- clue bubble ---- */
+.wq{margin:10px 0 14px;padding:16px 18px;border-radius:20px 20px 20px 4px;background:var(--panel);border:2px solid var(--ok);box-shadow:0 5px 0 var(--ok);text-align:center;font-weight:700;font-size:clamp(20px,5.4vw,32px);line-height:1.25;overflow-wrap:anywhere;animation:cb-pop .5s cubic-bezier(.2,1.6,.4,1) both}
+.wq small{display:block;font-size:12px;font-weight:400;color:var(--dim);letter-spacing:.06em;margin-bottom:4px}
+#hplay .wq{font-size:clamp(24px,5vw,44px);padding:20px 24px}
+.pin{position:relative}
+.pin input{margin-top:0;font-size:18px;padding:14px 56px 14px 14px;border-width:2px}
+.pin input:focus{border-color:var(--ok);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 25%,transparent)}
+.pin .cc{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--dim)}
+.pin .cc.lo{color:var(--acc)}
+.who{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0 12px}
+.who span{padding:5px 12px;border-radius:99px;border:2px dashed var(--line);color:var(--dim);font-size:14px}
+.who span.dn{border-style:solid;border-color:var(--ok);color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}
+.who span.dn::before{content:"✓ "}
+.who span.nw{animation:cb-pop .5s cubic-bezier(.2,1.8,.4,1) both}
+
+/* ---- reveal ---- */
+.bull{text-align:center;font-size:clamp(28px,9vw,54px);font-weight:700;color:var(--ok);margin:4px 0 8px;animation:cb-stamp .6s .5s cubic-bezier(.2,2,.4,1) both;text-shadow:0 3px 0 color-mix(in srgb,var(--ok) 30%,transparent)}
+.bull.bad{color:var(--dim);text-shadow:none}
+.bull:empty{display:none}
+.wrows{margin:10px 0}
+.wr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;margin-bottom:8px;border:2px solid var(--line);border-radius:14px;background:var(--panel);animation:cb-slide .45s cubic-bezier(.2,1.2,.4,1) both;font-weight:700}
+.wr .g{color:var(--dim);font-weight:400;margin-left:6px}
+.wr b{min-width:2.6ch;text-align:center;padding:3px 10px;border-radius:99px;background:var(--line);color:var(--dim)}
+.wr.p3{border-color:var(--ok);box-shadow:0 0 0 2px color-mix(in srgb,var(--ok) 25%,transparent)}.wr.p3 b{background:var(--ok);color:var(--onacc)}
+.wr.p2 b,.wr.p1 b{background:var(--acc);color:var(--onacc)}
+.wr.me{border-style:dashed}
+.tscore{padding:14px 10px;border-radius:18px;background:var(--panel);border:2px solid var(--acc);box-shadow:0 5px 0 var(--acc);animation:cb-pop .5s cubic-bezier(.2,1.6,.4,1) both}
