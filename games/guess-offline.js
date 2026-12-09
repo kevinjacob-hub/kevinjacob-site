@@ -2,7 +2,7 @@
    then the group asks yes/no questions to guess each word. All on one device, no server. */
 (()=>{
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const CATS=['Anything','People','Places','Objects','Food','Animals','Movies & shows','Characters','Songs','Jobs'];
+const CATS=['Anything','Christmas','Christmas songs','Christmas movies','Christmas food','The Nativity','People','Places','Objects','Food','Animals','Movies & shows','Characters','Songs','Jobs'];
 const KEY='kj-guess-settings',STUMP=3;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const rnd=n=>Math.floor(Math.random()*n);

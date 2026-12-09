@@ -1,7 +1,7 @@
 /* Guess the Thing, live version. Everyone types a secret word on their own phone. The host's device runs the game:
    for each word, players take turns asking yes/no questions (or guessing) on their phones, and the word's owner answers on theirs. */
 import{run,$,$$,esc,shuffle,ls,setView,holdCard}from'./roomkit.js';
-const CATS=['Anything','People','Places','Objects','Food','Animals','Movies & shows','Characters','Songs','Jobs'];
+const CATS=['Anything','Christmas','Christmas songs','Christmas movies','Christmas food','The Nativity','People','Places','Objects','Food','Animals','Movies & shows','Characters','Songs','Jobs'];
 const STUMP=3,SETKEY='kj-guess-live-settings';
 const S=Object.assign({limit:20,cat:'Anything'},ls.get(SETKEY)||{});
 const pts=(limit,q)=>Math.max(1,Math.round(5*(limit-q+1)/limit));
