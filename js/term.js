@@ -127,7 +127,7 @@ const THEMES=['ink','paper','matrix','amber'];
 const CMD={
  help:()=>{[['go','about · work · human · trip · games · home   (or cd <name>)'],['jump to','experience · projects · skills · resume · testimony · bakes · prints · korner · off'],
   ['find','tree · ls [page] · grep <word> · random · stats'],['about me','whoami · neofetch · hire · email · linkedin · instagram'],['faith','verse · pray · church · going · invite'],
-  ['fun','pun · bake · print · theme [name] · annyeong · hangul'],['also','history · clear · date · echo · exit (or Esc)']].forEach(([k,v])=>say(k.padEnd(9)+v,'pre'));say('Tab completes. ↑ ↓ recalls what you typed.','d')},
+  ['fun','pun · bake · print · skin [name] · theme [name] · annyeong · hangul'],['also','history · clear · date · echo · exit (or Esc)']].forEach(([k,v])=>say(k.padEnd(9)+v,'pre'));say('Tab completes. ↑ ↓ recalls what you typed.','d')},
  ls:a=>ls(a),tree:()=>tree(),grep:(a,raw)=>grep(raw),
  cd:a=>{const t=findNav(a);if(!a)return goto('index.html');if(!t)return say('cd: '+a+': no such page or section. try ls or tree','d');goto(t)},
  pwd:()=>say(location.origin+'/'+(PAGE==='index.html'?'':PAGE)),
@@ -162,6 +162,7 @@ const CMD={
  rm:a=>/^-(rf|fr)\s+sin\/?$/.test(a||'')?(say('rm: cannot remove ‘sin’: Permission denied','pre'),say('only Jesus can do that. (1 John 1:9)','d')):say('rm: permission denied. this site is read-only.','d'),
  annyeong:()=>{say('안녕하세요! 환영합니다!');say('(annyeonghaseyo, hwanyeonghamnida: hello, welcome!)','d');say('the road trip has a big drivable South Korea: type trip','d')},
  hangul:()=>{say('한글 (Hangul), the Korean alphabet. King Sejong made it in 1446.');say('consonants  ㄱ g  ㄴ n  ㄷ d  ㄹ r/l  ㅁ m  ㅂ b  ㅅ s  ㅇ ng  ㅈ j  ㅊ ch  ㅋ k  ㅌ t  ㅍ p  ㅎ h','pre');say('vowels      ㅏ a  ㅓ eo  ㅗ o  ㅜ u  ㅡ eu  ㅣ i','pre');say('stack them in blocks: ㅎ + ㅏ + ㄴ = 한,  ㄱ + ㅡ + ㄹ = 글','d')},
+ skin:a=>{const L=window.SKIN?SKIN.list:[];if(!a||a==='list')return say('site themes: '+L.join('  ')+'   (now: '+(window.SKIN?SKIN.get():'?')+')  ·  try: skin christmas');if(!L.includes(a))return say('no such site theme: '+a,'d');SKIN.set(a);say('site theme: '+a+(a==='christmas'?'  🎄 ho ho ho':''))},
  theme:a=>{if(!a||a==='list'||a==='ls')return say('terminal themes: '+THEMES.join('  ')+'   (the current one is '+root.dataset.theme+')');
   if(!THEMES.includes(a))return say('no such theme: '+a+'. try: '+THEMES.join(', '),'d');theme(a);say('theme: '+a)},
  clear:()=>{out.textContent='';LOG=[];save()},
