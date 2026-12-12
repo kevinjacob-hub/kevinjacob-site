@@ -37,8 +37,7 @@ p{margin:0 0 14px}
 /* hero with the drawn face */
 .hero{display:grid;grid-template-columns:minmax(200px,300px) 1fr;gap:6px 34px;align-items:center;padding-top:34px}
 .face-wrap{position:relative;text-align:center}
-#face{width:100%;height:auto;display:block;overflow:visible;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-#face *{transition:transform .22s cubic-bezier(.3,1.6,.5,1)}
+#face{position:relative;width:100%;aspect-ratio:944/924;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 .hero .say{margin:2px 0 0;min-height:30px;text-align:center}
 .hero-text .links{display:flex;flex-wrap:wrap;gap:6px 18px;margin:18px 0 0;font-size:15px}
 @media(max-width:720px){.hero{grid-template-columns:1fr;text-align:left}.face-wrap{max-width:240px;margin:0 auto}}
@@ -120,16 +119,24 @@ p{margin:0 0 14px}
 :focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:3px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
-/* face animations */
-#face .pup{transition:transform .1s linear}
-#face .eye,#face .brow{transition:transform .12s ease-out}
-#face #head,#face #body{transition:transform .35s ease-out}
-#face #fx *,#face #shut,#face #joy,#face #tongue{transition:opacity .25s}
-#face .z{opacity:0;animation:zfloat 2.8s ease-in infinite}
+/* cartoon Kevin: drawings swap on top of each other */
+.ksway{position:absolute;inset:0;transform-origin:50% 100%;transition:transform .35s ease-out}
+.kstack{position:absolute;inset:0;transform-origin:50% 100%;-webkit-mask-image:linear-gradient(#000 90%,transparent);mask-image:linear-gradient(#000 90%,transparent)}
+.kstack img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;pointer-events:none;-webkit-user-drag:none}
+.kstack img.on{opacity:1}
+#face:focus-visible{outline:2px solid var(--acc);outline-offset:6px;border-radius:12px}
+.kz,.kbang,.kq{position:absolute;font:700 46px/1 var(--hand);opacity:0;pointer-events:none}
+.kz{right:4%;top:14%;color:#6e7a9a}.k2{right:-2%;top:6%;font-size:34px}.k3{right:-6%;top:-1%;font-size:26px}
+.kbang{left:50%;top:-12%;margin-left:-12px;font-size:64px;color:var(--acc)}
+.kq{right:2%;top:2%;font-size:60px;color:var(--acc)}
+#face[data-st=asleep] .kz{animation:zfloat 2.8s ease-in infinite}#face[data-st=asleep] .k2{animation-delay:.9s}#face[data-st=asleep] .k3{animation-delay:1.8s}
+#face[data-st=wake] .kbang{opacity:1;animation:pop .35s cubic-bezier(.3,1.8,.5,1)}
+#face[data-st=bored] .kq{opacity:1;animation:pop .35s cubic-bezier(.3,1.8,.5,1)}
+#face[data-st=asleep] .kstack{animation:breathe 3.4s ease-in-out infinite}
+#face[data-st=drowsy] .kstack{animation:nod 2.4s ease-in-out infinite}
+#face[data-st=laugh] .kstack{animation:shake .5s ease-in-out}
 @keyframes zfloat{0%{opacity:0;transform:translate(-8px,14px)}20%{opacity:1}100%{opacity:0;transform:translate(14px,-22px)}}
-@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.025,1.012)}}
-@keyframes sleephead{0%,100%{transform:rotate(7deg) translateY(6px)}50%{transform:rotate(8.5deg) translateY(9px)}}
-@keyframes nod{0%,100%{transform:rotate(1deg)}45%{transform:rotate(5deg) translateY(7px)}60%{transform:rotate(-1deg)}}
-@keyframes shake{0%,100%{transform:rotate(0)}20%{transform:rotate(-4deg) translateY(-4px)}50%{transform:rotate(4deg) translateY(-2px)}80%{transform:rotate(-2deg)}}
-@keyframes bub{0%,100%{transform:scale(.25)}55%{transform:scale(1.15)}75%{transform:scale(1.1)}}
-#face #bub{transform-origin:152px 180px}
+@keyframes pop{0%{transform:scale(.2)}100%{transform:scale(1)}}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.02,1.012)}}
+@keyframes nod{0%,100%{transform:rotate(0)}45%{transform:rotate(2.2deg) translateY(5px)}60%{transform:rotate(-.6deg)}}
+@keyframes shake{0%,100%{transform:rotate(0)}20%{transform:rotate(-2.5deg) translateY(-4px)}50%{transform:rotate(2.5deg) translateY(-2px)}80%{transform:rotate(-1deg)}}
