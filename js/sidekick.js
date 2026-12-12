@@ -1,64 +1,72 @@
-// Margin notes: as you scroll, a little cartoon Kevin pops up in the side space and comments on what you're reading.
-// On a narrow screen there is no side space, so the same notes appear as a small pop-up in the corner instead.
+// One cartoon Kevin follows you down the page. As you reach each part he hops to the side space, changes his face to
+// match what he's saying, and types the comment out. On a phone he peeks up in the corner for a few seconds.
 (()=>{
 const page=document.body.dataset.page||'about';
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
-// [anchor selector, side, faces (first, then second after a moment), what he says]
+// [anchor selector, side, [face while talking, face after] ('look' = glance toward the page), what he says]
 const NOTES={
  about:[
-  ['.piece','r',['laugh','smile'],'blueberry. i never make the same cheesecake twice.'],
-  ['#about','l',['smile'],'okay, the grown-up version of me is coming up.'],
-  ['#p-out','r',['surprised','smile'],'20 national parks so far. the road trip page is basically my camera roll.'],
-  ['.doors','l',['smile'],'the road trip one has a tiny car. just saying.'],
-  ['.foot','r',['laugh','smile'],'you made it to the bottom! psst: press ` for hacker mode.']],
+  ['.piece','r',['laugh','look'],'blueberry. i never make the same cheesecake twice.'],
+  ['#about','l',['smile','look'],'okay, the grown-up version of me is coming up.'],
+  ['#p-out','r',['surprised','look'],'20 national parks so far. the road trip page is basically my camera roll.'],
+  ['.doors','l',['laugh','look'],'the road trip one has a tiny car. just saying.'],
+  ['.foot','r',['surprised','laugh'],'you made it to the bottom! psst: press ` for hacker mode.']],
  work:[
-  ['.lede','r',['smile'],'five-plus years of turning messy fulfillment into something you can measure.'],
+  ['.lede','r',['smile','look'],'five-plus years of turning messy fulfillment into something you can measure.'],
   ['#ex .job:nth-child(1)','l',['surprised','smile'],'one migration: about $250K a year in contract savings. numbers like that make me weirdly happy.'],
   ['#ex .job:nth-child(3)','r',['laugh','smile'],'my startup’s 10,000 tokens sold out in 40 seconds. longest, fastest 40 seconds ever.'],
-  ['#pj .pj','l',['smile'],'hatch.market won a $25,000 DFinity grant. i did a small dance.'],
-  ['#sk','r',['smile'],'root-cause analysis is just being nosy, professionally.'],
-  ['#rs','l',['smile'],'the formal version. it’s a PDF. it behaves.'],
+  ['#pj .pj','l',['laugh','smile'],'hatch.market won a $25,000 DFinity grant. i did a small dance.'],
+  ['#sk','r',['laugh','look'],'root-cause analysis is just being nosy, professionally.'],
+  ['#rs','l',['drowsy','look'],'the formal version. it’s a PDF. it behaves.'],
   ['.foot','r',['laugh','smile'],'thanks for reading all that. for real.']],
  human:[
-  ['#aboutme + p','r',['laugh','smile'],'20 national parks and counting.'],
-  ['#faith','l',['smile'],'this is the part i care about most.'],
-  ['#tm .fh:nth-of-type(2)','r',['smile'],'this part is heavy. take your time.'],
+  ['#aboutme + p','r',['surprised','smile'],'20 national parks and counting.'],
+  ['#faith','l',['smile','look'],'this is the part i care about most.'],
+  ['#tm .fh:nth-of-type(2)','r',['smile','look'],'this part is heavy. take your time.'],
   ['#bakes','l',['laugh','smile'],'covid made me a baker. cheesecake was the gateway bake.'],
-  ['#makes','r',['smile'],'3D printing is baking with plastic and a lot more patience.'],
-  ['#korner','l',['smile'],'every week. come hungry, bring a friend.'],
-  ['#off','r',['laugh','smile'],'yes, i do puns. no, i won’t stop.'],
-  ['.foot','l',['smile'],'thanks for reading all of that. genuinely.']]
+  ['#makes','r',['surprised','smile'],'3D printing is baking with plastic and a lot more patience.'],
+  ['#korner','l',['laugh','look'],'every week. come hungry, bring a friend.'],
+  ['#off','r',['annoyed','laugh'],'yes, i do puns. no, i won’t stop.'],
+  ['.foot','l',['smile','laugh'],'thanks for reading all of that. genuinely.']]
 }[page]||[];
 if(!NOTES.length)return;
 const IMG=n=>'images/kev/'+n+'.webp';
-const make=(faces,text)=>{const el=document.createElement('aside');el.className='sk';el.setAttribute('role','note');
- el.innerHTML='<span class="sk-ava"><img alt="" decoding="async"></span><p class="sk-bub"></p>';
- el.querySelector('p').textContent=text;el.querySelector('img').src=IMG(faces[0]);return el};
-const layer=document.createElement('div');layer.className='sk-layer';layer.setAttribute('aria-hidden','false');document.body.append(layer);
-let wide=false,items=[];
-const place=it=>{const a=it.a.getBoundingClientRect(),w=document.querySelector('main').getBoundingClientRect(),
- left=w.left+22,right=w.right-22,gw=Math.min(250,(left-18));
- it.el.style.top=Math.max(0,a.top+scrollY-4)+'px';
- if(it.side==='l'){it.el.style.left=(left-gw-14)+'px';it.el.style.right=''}else{it.el.style.left=(right+14)+'px';it.el.style.right=''}
- it.el.style.width=gw+'px'};
-const mode=()=>{wide=innerWidth>=1100;layer.classList.toggle('wide',wide);items.forEach(it=>{it.el.classList.toggle('side',wide);if(wide)place(it)})};
-const toast=document.createElement('aside');toast.className='sk sk-toast';toast.setAttribute('role','note');toast.hidden=true;toast.innerHTML='<span class="sk-ava"><img alt="" decoding="async"></span><p class="sk-bub"></p>';document.body.append(toast);
-let tt=0;
-const showToast=it=>{toast.querySelector('img').src=IMG(it.faces[0]);toast.querySelector('p').textContent=it.text;toast.hidden=false;toast.classList.remove('on');void toast.offsetWidth;toast.classList.add('on');
- if(it.faces[1])setTimeout(()=>{toast.querySelector('img').src=IMG(it.faces[1])},1000);clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove('on'),5200)};
-const reveal=it=>{if(it.done)return;it.done=true;
- if(wide){place(it);it.el.classList.add('on');if(it.faces[1])setTimeout(()=>{it.el.querySelector('img').src=IMG(it.faces[1])},1000)}
- else showToast(it)};
-NOTES.forEach(([sel,side,faces,text])=>{const a=document.querySelector(sel);if(!a)return;
- const el=make(faces,text);layer.append(el);faces.forEach(f=>{const i=new Image();i.src=IMG(f)});items.push({a,side,faces,text,el,done:false})});
-const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const it=items.find(x=>x.a===e.target);if(it)reveal(it)}}),{rootMargin:'0px 0px -14% 0px',threshold:0});
-items.forEach(it=>io.observe(it.a));
-const atEnd=()=>{if(innerHeight+scrollY>=document.documentElement.scrollHeight-6)items.forEach(it=>{if(!it.done&&it.a.getBoundingClientRect().top<innerHeight)reveal(it)})};
-addEventListener('scroll',atEnd,{passive:true});
-mode();addEventListener('resize',mode);addEventListener('load',mode);
-if(window.ResizeObserver)new ResizeObserver(()=>{if(wide)items.forEach(place)}).observe(document.body);
-document.fonts&&document.fonts.ready.then(()=>{if(wide)items.forEach(place)});
-// keep the corner pop-up above the command line when it is open
-const lift=()=>{toast.style.bottom=(document.documentElement.classList.contains('kt-open')?parseInt(getComputedStyle(document.documentElement).getPropertyValue('--kth'))+12:14)+'px'};
-new MutationObserver(lift).observe(document.documentElement,{attributes:true,attributeFilter:['class','style']});lift();
+const el=document.createElement('aside');el.className='sk';el.setAttribute('role','note');el.setAttribute('aria-live','polite');
+el.innerHTML='<p class="sk-bub"><span class="g"></span><span class="t"></span></p><div class="sk-face"><img alt="" decoding="async"></div>';
+document.body.append(el);
+const img=el.querySelector('img'),ghost=el.querySelector('.g'),txt=el.querySelector('.t');
+const items=NOTES.map(([sel,side,faces,text])=>({a:document.querySelector(sel),side,faces,text})).filter(i=>i.a);
+new Set(items.flatMap(i=>i.faces.concat(['left','right','smile']))).forEach(f=>{if(f!=='look'){const p=new Image();p.src=IMG(f)}});
+let cur=-1,tok=0,timers=[];
+const later=(f,ms)=>{const t=setTimeout(f,ms);timers.push(t);return t};
+const clear=()=>{timers.forEach(clearTimeout);timers=[]};
+const compact=()=>innerWidth<1100;
+const geom=it=>{const m=document.querySelector('main').getBoundingClientRect(),L=m.left+22,R=m.right-22;
+ if(compact()){el.classList.add('compact');el.style.left='8px';el.style.width='';el.style.setProperty('--fw','84px');return}
+ el.classList.remove('compact');const gw=Math.max(150,Math.min(230,L-24));
+ el.style.width=gw+'px';el.style.setProperty('--fw',Math.min(gw,200)+'px');
+ el.style.left=(it.side==='l'?Math.max(8,L-gw-16):R+16)+'px'};
+const lift=()=>{const open=document.documentElement.classList.contains('kt-open');el.style.bottom=open?(parseInt(getComputedStyle(document.documentElement).getPropertyValue('--kth'))||0)+'px':'0px'};
+const frame=(it,f)=>IMG(f==='look'?(it.side==='l'?'right':'left'):f);
+const type=(it,my)=>{const full=it.text;ghost.textContent=full;txt.textContent='';
+ if(calm){txt.textContent=full;img.src=frame(it,it.faces[1]);return}
+ txt.classList.add('typing');let i=0,mouth=false;
+ const talk=setInterval(()=>{if(my!==tok){clearInterval(talk);return}mouth=!mouth;img.src=frame(it,mouth?it.faces[0]:(it.faces[0]==='smile'?'look':'smile'))},190);
+ const step=()=>{if(my!==tok){clearInterval(talk);return}
+  i++;txt.textContent=full.slice(0,i);
+  if(i>=full.length){clearInterval(talk);txt.classList.remove('typing');img.src=frame(it,it.faces[1]);if(compact())later(()=>{if(my===tok)el.classList.remove('on')},3800);return}
+  const ch=full[i-1];later(step,/[.,!?:]/.test(ch)?240:/\s/.test(ch)?55:32)};
+ step()};
+const show=(it,my)=>{geom(it);lift();ghost.textContent=it.text;txt.textContent='';txt.classList.remove('typing');img.src=frame(it,it.faces[0]);
+ requestAnimationFrame(()=>{el.classList.add('on');later(()=>{if(my===tok)type(it,my)},calm?0:420)})};
+const enter=i=>{clear();const my=++tok;const was=el.classList.contains('on');el.classList.remove('on');
+ if(i<0)return;later(()=>{if(my===tok)show(items[i],my)},was?300:0)};
+const active=()=>{if(!items.length)return -1;
+ if(innerHeight+scrollY>=document.documentElement.scrollHeight-6)return items.length-1;
+ const line=innerHeight*.55;let k=-1;items.forEach((it,i)=>{if(it.a.getBoundingClientRect().top<=line)k=i});return k};
+let raf=0;const update=()=>{raf=0;const i=active();if(i!==cur){cur=i;enter(i)}else if(cur>=0){geom(items[cur]);lift()}};
+const queue=()=>{if(!raf)raf=requestAnimationFrame(update)};
+addEventListener('scroll',queue,{passive:true});addEventListener('resize',queue);addEventListener('load',queue);
+new MutationObserver(()=>{lift()}).observe(document.documentElement,{attributes:true,attributeFilter:['class','style']});
+queue();
 })();
