@@ -37,9 +37,8 @@ document.body.append(el);
 const img=el.querySelector('img'),ghost=el.querySelector('.g'),txt=el.querySelector('.t');
 const items=NOTES.map(([sel,side,faces,text])=>({a:document.querySelector(sel),side,faces,text})).filter(i=>i.a);
 new Set(items.flatMap(i=>i.faces.concat(['left','right','smile']))).forEach(f=>{if(f!=='look'){const p=new Image();p.src=IMG(f)}});
-let cur=-1,tok=0,timers=[];
-const later=(f,ms)=>{const t=setTimeout(f,ms);timers.push(t);return t};
-const clear=()=>{timers.forEach(clearTimeout);timers=[]};
+let shown=-1,want=-1,busy=false,moving=false;
+const wait=ms=>new Promise(r=>setTimeout(r,calm?Math.min(ms,60):ms));
 const compact=()=>innerWidth<1100;
 const geom=it=>{const m=document.querySelector('main').getBoundingClientRect(),L=m.left+22,R=m.right-22;
  if(compact()){el.classList.add('compact');el.style.left='8px';el.style.width='';el.style.setProperty('--fw','84px');return}
@@ -48,23 +47,29 @@ const geom=it=>{const m=document.querySelector('main').getBoundingClientRect(),L
  el.style.left=(it.side==='l'?Math.max(8,L-gw-16):R+16)+'px'};
 const lift=()=>{const open=document.documentElement.classList.contains('kt-open');el.style.bottom=open?(parseInt(getComputedStyle(document.documentElement).getPropertyValue('--kth'))||0)+'px':'0px'};
 const frame=(it,f)=>IMG(f==='look'?(it.side==='l'?'right':'left'):f);
-const type=(it,my)=>{const full=it.text;ghost.textContent=full;txt.textContent='';
- if(calm){txt.textContent=full;img.src=frame(it,it.faces[1]);return}
- txt.classList.add('typing');let i=0,mouth=false;
- const talk=setInterval(()=>{if(my!==tok){clearInterval(talk);return}mouth=!mouth;img.src=frame(it,mouth?it.faces[0]:(it.faces[0]==='smile'?'look':'smile'))},190);
- const step=()=>{if(my!==tok){clearInterval(talk);return}
-  i++;txt.textContent=full.slice(0,i);
-  if(i>=full.length){clearInterval(talk);txt.classList.remove('typing');img.src=frame(it,it.faces[1]);if(compact())later(()=>{if(my===tok)el.classList.remove('on')},3800);return}
-  const ch=full[i-1];later(step,/[.,!?:]/.test(ch)?240:/\s/.test(ch)?55:32)};
- step()};
-const show=(it,my)=>{geom(it);lift();ghost.textContent=it.text;txt.textContent='';txt.classList.remove('typing');img.src=frame(it,it.faces[0]);
- requestAnimationFrame(()=>{el.classList.add('on');later(()=>{if(my===tok)type(it,my)},calm?0:420)})};
-const enter=i=>{clear();const my=++tok;const was=el.classList.contains('on');el.classList.remove('on');
- if(i<0)return;later(()=>{if(my===tok)show(items[i],my)},was?300:0)};
+// one note plays start to finish and is never cut off by scrolling; if you've moved on it just types a bit faster
+const play=async it=>{moving=true;
+ if(el.classList.contains('on')){el.classList.remove('on');await wait(230)}
+ geom(it);lift();ghost.textContent=it.text;txt.textContent='';txt.classList.remove('typing');img.src=frame(it,it.faces[0]);
+ await wait(30);el.classList.add('on');await wait(380);moving=false;
+ if(calm){txt.textContent=it.text;img.src=frame(it,it.faces[1]);return}
+ txt.classList.add('typing');let mouth=false;
+ const talk=setInterval(()=>{mouth=!mouth;img.src=frame(it,mouth?it.faces[0]:(it.faces[0]==='smile'?'look':'smile'))},190);
+ for(let k=1;k<=it.text.length;k++){txt.textContent=it.text.slice(0,k);const ch=it.text[k-1],f=want!==shown?.5:1;
+  await wait((/[.,!?:]/.test(ch)?220:/\s/.test(ch)?50:30)*f)}
+ clearInterval(talk);txt.classList.remove('typing');img.src=frame(it,it.faces[1])};
+const pump=async()=>{if(busy)return;busy=true;
+ while(want!==shown){
+  if(want<0){el.classList.remove('on');shown=-1;break}
+  const dir=want>shown?1:-1,dist=Math.abs(want-shown),next=dist>4?want-dir*2:shown+dir;
+  shown=next;await play(items[next]);
+  if(compact()){await wait(want!==shown?500:3600);if(want===shown)el.classList.remove('on')}
+  else await wait(want!==shown?450:900)}
+ busy=false;if(want!==shown)pump()};
 const active=()=>{if(!items.length)return -1;
  if(innerHeight+scrollY>=document.documentElement.scrollHeight-6)return items.length-1;
  const line=innerHeight*.55;let k=-1;items.forEach((it,i)=>{if(it.a.getBoundingClientRect().top<=line)k=i});return k};
-let raf=0;const update=()=>{raf=0;const i=active();if(i!==cur){cur=i;enter(i)}else if(cur>=0){geom(items[cur]);lift()}};
+let raf=0;const update=()=>{raf=0;want=active();if(shown>=0&&!moving){geom(items[shown]);lift()}pump()};
 const queue=()=>{if(!raf)raf=requestAnimationFrame(update)};
 addEventListener('scroll',queue,{passive:true});addEventListener('resize',queue);addEventListener('load',queue);
 new MutationObserver(()=>{lift()}).observe(document.documentElement,{attributes:true,attributeFilter:['class','style']});
