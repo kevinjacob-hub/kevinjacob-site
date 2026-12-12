@@ -25,3 +25,10 @@ const bk=put('bk',`<p>${esc(BAKES.intro)}</p><div class="pols">${prints.map(([sr
 if(bk){bk.addEventListener('error',e=>{if(e.target.tagName==='IMG'){const f=e.target.closest('.pol');if(f)f.remove()}},true);
  bk.addEventListener('click',e=>{const f=e.target.closest('.pol');if(f)f.classList.toggle('big')})}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.pol.big').forEach(f=>f.classList.remove('big'))});
+
+// 3D prints and things i've made: photos named images/print-1.jpg, print-2.jpg ... show up here on their own
+const pr=document.getElementById('pr');
+if(pr){const N=12,tryImg=i=>new Promise(ok=>{const im=new Image();im.onload=()=>ok(im.naturalWidth?i:0);im.onerror=()=>ok(0);im.src='images/print-'+i+'.jpg'});
+ Promise.all(Array.from({length:N},(_,i)=>tryImg(i+1))).then(r=>{const ok=r.filter(Boolean);
+  pr.innerHTML=`<p>Things I design in CAD, then print: vase-mode prints, keycaps, small fleets of Benchys and whatever else I think of.</p>`+(ok.length?`<div class="pols">${ok.map(i=>`<figure class="pol"><i class="tape"></i><img src="images/print-${i}.jpg" alt="3D print ${i}" loading="lazy"><figcaption>print #${i}</figcaption></figure>`).join('')}</div>`:`<p class="note">photos coming soon.</p>`);
+  pr.addEventListener('click',e=>{const f=e.target.closest('.pol');if(f)f.classList.toggle('big')})})}

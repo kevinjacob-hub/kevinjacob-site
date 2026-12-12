@@ -16,3 +16,5 @@ City photos on the map use the pin name: hong-kong-1.jpg, guangzhou-1.jpg, shenz
 
 Bakes (home page "bakes/" and the map's bakery): cheesecake-1.jpg, cheesecake-2.jpg ... one per cheesecake card, in the same order as BAKES.cakes in js/content.js (also shown as a photo grid at the bakery, up to 8).
 Breadspace: breadspace-item-1.jpg, breadspace-item-2.jpg ... one per menu card (BAKES.bs.items), and breadspace-1.jpg ... breadspace-8.jpg for photos from the popup.
+
+3D prints and things you've made (human page): print-1.jpg, print-2.jpg ... up to print-12.jpg. They appear on their own, in order.
