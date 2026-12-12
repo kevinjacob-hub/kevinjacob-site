@@ -142,3 +142,10 @@ p{margin:0 0 14px}
 @keyframes shake{0%,100%{transform:rotate(0)}20%{transform:rotate(-2.5deg) translateY(-4px)}50%{transform:rotate(2.5deg) translateY(-2px)}80%{transform:rotate(-1deg)}}
 #face[data-st=angry] .kstack{animation:shake .3s ease-in-out 4}
 #face[data-st=annoyed] .kstack{animation:shake .5s ease-in-out}
+
+/* hacker mode button + boot screen */
+.nav .hk{font:700 12px "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;color:#7dffb0;background:#06150b;border:1.5px solid #06150b;border-radius:6px;padding:5px 10px;box-shadow:3px 3px 0 var(--acc);transition:transform .12s,box-shadow .12s}
+.nav .hk:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--acc)}
+.hkov{position:fixed;inset:0;z-index:999;background:#020a04;color:#7dffb0;font:15px/1.9 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;padding:12vh 8vw;animation:hkin .18s ease-out}
+.hkov div::before{content:"";}
+@keyframes hkin{from{opacity:0}to{opacity:1}}
