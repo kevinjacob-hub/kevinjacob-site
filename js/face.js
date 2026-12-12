@@ -6,19 +6,18 @@ const box=document.getElementById('face'),say=document.getElementById('face-say'
 if(!box)return;
 const sway=box.querySelector('.ksway'),stack=box.querySelector('.kstack');
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const NAMES=['smile','left','right','blink','laugh','yawn','drowsy','asleep','surprised'],imgs={};
+const NAMES=['smile','left','right','blink','laugh','yawn','drowsy','asleep','surprised','annoyed','angry'],imgs={};
 NAMES.forEach(n=>{let el=stack.querySelector('[data-f="'+n+'"]');if(!el){el=new Image();el.src='images/kev/'+n+'.webp';el.alt='';el.decoding='async';el.dataset.f=n;stack.append(el)}imgs[n]=el});
 box.setAttribute('role','img');box.setAttribute('aria-label','A cartoon of Kevin. Move the pointer and his eyes follow it; leave it alone and he falls asleep.');
 
 const SAY={awake:'hi, i’m kevin.',bored:'…you still there?',yawn:'*yaaaawn*',drowsy:'just resting my eyes…',asleep:'zzz… zzz…',wake:'oh! i’m up! i’m up!',back:'hi again.'};
-const LAUGH=['hehe!','that tickles','ok ok ok…','stahp 😂','are you counting?'];
-let st='awake',cur='smile',hold=0,pokes=0,pokeAt=0,li=0,lastPtr=0,gaze='smile';
+let msg='',st='awake',cur='smile',hold=0,pokes=0,pokeAt=0,lastPtr=0,gaze='smile';
 imgs.smile.classList.add('on');
 const show=n=>{if(n===cur)return;imgs[cur].classList.remove('on');imgs[n].classList.add('on');cur=n};
-const frameFor=s=>s==='awake'||s==='bored'?gaze:s==='yawn'?'yawn':s==='drowsy'?'drowsy':s==='asleep'?'asleep':s==='wake'?'surprised':s==='laugh'?'laugh':'smile';
+const frameFor=s=>s==='awake'||s==='bored'?gaze:s==='yawn'?'yawn':s==='drowsy'?'drowsy':s==='asleep'?'asleep':s==='wake'?'surprised':s==='laugh'?'laugh':s==='annoyed'?'annoyed':s==='angry'?'angry':'smile';
 const apply=s=>{box.dataset.st=s;show(frameFor(s));
- if(say)say.textContent=s==='laugh'?LAUGH[Math.min(li,LAUGH.length-1)]:(SAY[s]||SAY.awake);
- if(s==='asleep'||s==='drowsy'||s==='yawn'||s==='laugh')sway.style.transform=''};
+ if(say)say.textContent=msg||(SAY[s]||SAY.awake);msg='';
+ if(s==='asleep'||s==='drowsy'||s==='yawn'||s==='laugh'||s==='annoyed'||s==='angry')sway.style.transform=''};
 const go=(s,ms)=>{if(s===st&&!ms)return;st=s;hold=ms?performance.now()+ms:0;apply(s);document.dispatchEvent(new CustomEvent('kev-state',{detail:s}))};
 const want=()=>{const t=KEV.idle();return t<6?'awake':t<12?'bored':t<16?'yawn':t<KEV.SLEEP?'drowsy':'asleep'};
 
@@ -35,11 +34,17 @@ setInterval(()=>{ // when nobody is pointing he looks around on his own
 (function blink(){setTimeout(()=>{if((st==='awake'||st==='bored')&&cur==='smile'){show('blink');setTimeout(()=>{if(cur==='blink')show(frameFor(st))},120)}blink()},1800+Math.random()*3400)})();
 
 // the sleep cycle
-setInterval(()=>{if(performance.now()<hold)return;const w=want();if(st==='laugh'||st==='wake'){go('awake');if(say)say.textContent=SAY.back;return}if(w!==st)go(w)},300);
+setInterval(()=>{if(performance.now()<hold)return;const w=want();if(st==='laugh'||st==='wake'||st==='annoyed'||st==='angry'){const grumpy=st==='annoyed'||st==='angry';go('awake');if(say)say.textContent=grumpy?'hmph. ok.':SAY.back;return}if(w!==st)go(w)},300);
 KEV.onAct(()=>{if(st==='asleep'||st==='drowsy'||st==='yawn'){sway.style.transform='';go('wake',1500)}else if(st==='bored')go('awake')});
 
 // poke him
-const poke=e=>{const n=performance.now();pokes=n-pokeAt<3500?pokes+1:1;pokeAt=n;li=Math.min(pokes-1,LAUGH.length-1);go('laugh',1100);apply('laugh');if(e.preventDefault)e.preventDefault()};
+const poke=e=>{const n=performance.now();pokes=n-pokeAt<3500?pokes+1:1;pokeAt=n;
+ const sleepy=st==='asleep'||st==='drowsy'||st==='yawn';let s='laugh';
+ if(sleepy){s='annoyed';msg='i was sleeping…'}
+ else if(pokes===1)msg='hehe!';else if(pokes===2)msg='that tickles';
+ else if(pokes===3){s='annoyed';msg='ok, that’s enough…'}
+ else{s='angry';msg=pokes>5?'RIGHT. THAT’S IT. 😤':'i said stop!'}
+ go(s,s==='laugh'?1100:1700);if(e.preventDefault)e.preventDefault()};
 box.addEventListener('pointerdown',poke);
 box.tabIndex=0;box.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')poke(e)});
 apply('awake');
