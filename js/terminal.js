@@ -8,7 +8,7 @@ const play=()=>{if(!started){started=true;GL=initGame()}
  if(!GL){say('3D isn’t available in this browser, so the road trip can’t start.','d');return}
  document.activeElement.blur();inGame=true;$('#intro').hidden=true;$('#game').hidden=false;fit();last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
  if(!$('#gout').children.length)say('drive onto Washington, Texas or South Korea and the map zooms in. you can land in China, India and South Korea too. pins mark where I’ve been; park on a city or landmark to read more. type pins for the list.')};
-const leave=()=>{inGame=false;cancelAnimationFrame(raf);for(const k in keys)keys[k]=0;closeP();$('#game').hidden=true;$('#intro').hidden=false};
+const leave=()=>{if(window.TRIP_PAGE){location.href='index.html';return}inGame=false;cancelAnimationFrame(raf);for(const k in keys)keys[k]=0;closeP();$('#game').hidden=true;$('#intro').hidden=false};
 // scroll only the editor pane: scrollIntoView would also shift the window itself
 const jump=id=>{const ed=$('#ed'),el=$('#'+id);if(!ed||!el)return;ed.scrollTo({top:Math.max(0,ed.scrollTop+el.getBoundingClientRect().top-ed.getBoundingClientRect().top-14),behavior:'smooth'})};
 [['seattle',()=>fly('s')],['washington',()=>flyWash()],['texas',()=>fly('t')],['asia',()=>flyAsia()],['korea',()=>flyKorea()],...Object.keys(Z).map(k=>[k,()=>go(k)]),['exit',()=>leave()]].forEach(([n,f])=>{const b=document.createElement('button');b.textContent=n;b.onclick=f;$('#nav').append(b)});
