@@ -28,17 +28,4 @@ const sync=()=>{if(gone||hello)return;const zz=window.KEV.idle()>=SLEEP;set(zz?'
 document.addEventListener('visibilitychange',()=>document.hidden?away():here());
 addEventListener('blur',away);addEventListener('focus',here);
 setInterval(sync,1000);sync();
-
-// ---- hacker mode: the full terminal version of this site ----
-if(page!=='hacker'&&page!=='trip'){
- const go=()=>{if(document.querySelector('.hkov'))return;
-  const o=document.createElement('div');o.className='hkov';o.setAttribute('role','status');document.body.append(o);
-  const L=['$ sudo enable hacker-mode','password: ********','[ ok ] loading terminal…','[ ok ] access granted. welcome, visitor.'];
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches){location.href='hacker.html';return}
-  let i=0;const step=()=>{if(i<L.length){const d=document.createElement('div');d.textContent=L[i++];o.append(d);setTimeout(step,i===2?420:300)}else setTimeout(()=>{location.href='hacker.html'},350)};step()};
- const nav=document.querySelector('.nav');
- if(nav){const b=document.createElement('button');b.type='button';b.className='hk';b.textContent='>_ hacker mode';b.title='Open the command-line version of this site (shortcut: `)';b.onclick=go;nav.append(b)}
- addEventListener('keydown',e=>{const t=e.target,typing=t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable);
-  if(e.key==='`'&&!typing&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();go()}});
-}
 })();
