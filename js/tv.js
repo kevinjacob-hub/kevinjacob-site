@@ -73,9 +73,9 @@ const arrow=(e,dir)=>{const cur=document.activeElement&&document.activeElement!=
 
 const back=e=>{const a=document.activeElement;
  if(gameUp()){const x=typeof CMD!=='undefined'&&CMD.exit;if(x){e.preventDefault();x()}return}
- if(typing(a)){e.preventDefault();a.blur();return}
  const t=document.querySelector('.kterm:not([hidden])'),bx=document.querySelector('.big,.xs-pop,[aria-modal=true]:not([hidden])');
  if(t||bx){e.preventDefault();document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));if(bx&&bx.classList.contains('big'))bx.click();return}
+ if(typing(a)){e.preventDefault();a.blur();return}
  if(history.length>1){e.preventDefault();history.back()}};
 
 const BACK=new Set(['GoBack','BrowserBack','XF86Back','Backspace']);
