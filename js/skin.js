@@ -31,7 +31,7 @@ const xmas=on=>{
 addEventListener('resize',()=>{if(canvas){size();seed()}});
 set(get()||'paper',false);
 window.SKIN={list:ids,set,get:()=>root.dataset.skin||'paper'};
-const build=()=>{const nav=document.querySelector('.nav');if(!nav||nav.querySelector('.skin'))return;
+const build=()=>{const nav=document.querySelector('.nav,.bar');if(!nav||nav.querySelector('.skin'))return;
  const w=document.createElement('div');w.className='skin';
  w.innerHTML='<button type="button" aria-haspopup="true" aria-expanded="false">🎨 theme</button><div class="skin-pop" role="menu">'+SKINS.map(s=>'<button type="button" role="menuitem" data-k="'+s[0]+'"><span class="sw" style="background:linear-gradient(135deg,'+s[2]+' 55%,'+s[3]+' 55%)"></span>'+s[1]+'</button>').join('')+'</div>';
  const hk=nav.querySelector('.hk');hk?nav.insertBefore(w,hk):nav.append(w);

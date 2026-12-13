@@ -1,13 +1,14 @@
 <!doctype html>
-<html lang="en"><head><script src="../js/compat.js"></script><meta charset="utf-8">
+<html lang="en" data-theme="light"><head><script src="../js/compat.js"></script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Guess the Song | Kevin Jacob</title>
 <meta name="description" content="A music guessing game for everyone's phones. A tiny clip plays and keeps getting longer until someone types the song title first.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Fraunces:opsz,wght@9..144,500..700&family=Inter:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="games.css">
-<script>try{var s=localStorage.getItem('kj-theme');if(s)document.documentElement.dataset.theme=s}catch(e){}</script></head><body>
+<link rel="stylesheet" href="gpaper.css">
+<script src="../js/skin.js"></script></head><body>
 <div class="wrap">
- <div class="bar"><a href="../">&larr; kevinjacob</a><a href="./">games</a><span class="sp">guess the song</span><button id="thm" class="tb" aria-label="Change theme">theme</button></div>
+ <div class="bar"><a href="../">&larr; kevinjacob</a><a href="./">games</a><span class="sp">guess the song</span></div>
  <p class="a" id="err" role="alert" hidden></p>
 
  <section id="home">
@@ -77,5 +78,5 @@
 </div>
 <script src="qr.js"></script>
 <script type="module" src="songs-live.js"></script>
-<script src="theme.js"></script><script src="../js/xmas.js"></script><script src="../js/tv.js"></script>
+<script src="../js/tv.js"></script>
 </body></html>
