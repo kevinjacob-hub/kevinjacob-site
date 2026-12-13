@@ -1,7 +1,7 @@
 // Shared by every page: knows when you're idle, and changes the tab title + icon when you click away or doze off.
 (()=>{
 const page=document.body.dataset.page||'about';
-const BASE={about:'kevin jacob',work:'kevin / work',human:'kevin / human',trip:'kevin / road trip',hacker:'kevin / hacker mode'}[page]||'kevin jacob';
+const BASE={about:'kevin jacob',work:'kevin / work',human:'kevin / human',trip:'kevin / road trip',games:'kevin / party games',hacker:'kevin / hacker mode'}[page]||'kevin jacob';
 const SLEEP=22; // seconds without a mouse move, key, tap or scroll before Kevin falls asleep
 
 // ---- idle tracking, shared with the face ----

@@ -19,6 +19,12 @@ const NOTES={
   ['#sk','r',['laugh','look'],'root-cause analysis is just being nosy, professionally.'],
   ['#rs','l',['drowsy','look'],'the formal version. it’s a PDF. it behaves.'],
   ['.foot','r',['laugh','smile'],'thanks for reading all that. for real.']],
+ games:[
+  ['.lede','r',['laugh','look'],'game night! everyone plays on their own phone.'],
+  ['.gfeat','l',['surprised','laugh'],'new: guess the song. perfect for the christmas party. turn it up!'],
+  ['.gdoors:nth-of-type(2)','r',['laugh','look'],'imposter gets heated. don’t trust anyone. including me.'],
+  ['.how','l',['smile','look'],'no apps, no accounts. just a QR code.'],
+  ['.foot','r',['laugh','smile'],'have fun! no mean clapbacks. okay, a few.']],
  human:[
   ['#aboutme + p','r',['surprised','smile'],'20 national parks and counting.'],
   ['#faith','l',['smile','look'],'this is the part i care about most.'],
@@ -30,7 +36,7 @@ const NOTES={
   ['.foot','l',['smile','laugh'],'thanks for reading all of that. genuinely.']]
 }[page]||[];
 if(!NOTES.length)return;
-const IMG=n=>'images/kev/'+n+'.webp';
+const IMG=n=>(window.KEV_BASE||'')+'images/kev/'+n+'.webp';
 const el=document.createElement('aside');el.className='sk';el.setAttribute('role','note');el.setAttribute('aria-live','polite');
 el.innerHTML='<p class="sk-bub"><span class="g"></span><span class="t"></span></p><div class="sk-face"><img alt="" decoding="async"></div>';
 document.body.append(el);

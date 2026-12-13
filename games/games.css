@@ -85,3 +85,15 @@ a{color:var(--acc)}
 @media(prefers-reduced-motion:reduce){.xs-lights i{animation:none}}
 
 /*compat*/
+
+/* guess the song */
+.opt{display:block;width:100%;text-align:left;margin:8px 0;background:var(--panel);color:var(--fg);border:2px solid var(--line);font-size:18px}
+.opt b{display:inline-block;width:1.7em;color:var(--acc)}
+.opt.sel{border-color:var(--acc);background:var(--panel);background:color-mix(in srgb,var(--acc) 14%,var(--panel))}
+.opt:disabled{opacity:1;cursor:default}.opt:disabled:not(.sel){opacity:.55}
+.eq{display:flex;gap:6px;justify-content:center;align-items:flex-end;height:50px;margin:8px 0}
+.eq i{display:block;width:9px;height:12px;background:var(--acc);border-radius:3px;animation:eqb .8s ease-in-out infinite alternate}
+.eq i:nth-child(2){animation-delay:.18s}.eq i:nth-child(3){animation-delay:.36s}.eq i:nth-child(4){animation-delay:.1s}.eq i:nth-child(5){animation-delay:.27s}
+@keyframes eqb{to{height:46px}}
+.sart{display:block;margin:8px auto;border-radius:12px;border:2px solid var(--fg);box-shadow:4px 4px 0 var(--line);max-width:60vw;height:auto}
+@media(prefers-reduced-motion:reduce){.eq i{animation:none;height:26px}}
