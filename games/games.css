@@ -72,3 +72,14 @@ a{color:var(--acc)}
 .pill{display:inline-block;font-size:12px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:1px 10px}
 .rm{margin-left:8px;min-width:32px;min-height:32px;border:1px solid var(--line,#444);background:transparent;color:inherit;border-radius:6px;cursor:pointer;font:inherit}
 .rm:hover,.rm:focus-visible{border-color:currentColor}
+
+/* christmas theme (shared look with the main site) */
+:root[data-theme="christmas"]{--bg:#fbf6ea;--fg:#1d2a22;--dim:#66786b;--acc:#c8202f;--ok:#17703f;--land:#d9ecdd;--inset:#fffdf6;--panel:rgba(255,252,243,.95);--line:rgba(29,42,34,.16);--onacc:#fff;color-scheme:light}
+.xs-snow{position:fixed;inset:0;width:100%;height:100%;z-index:60;pointer-events:none}
+.xs-lights{position:fixed;top:0;left:0;right:0;height:22px;z-index:61;pointer-events:none}
+.xs-lights::before{content:"";position:absolute;left:0;right:0;top:-8px;height:22px;border-bottom:2px solid #2d4a37;border-radius:0 0 50% 50%/0 0 22px 22px}
+.xs-lights i{position:absolute;width:9px;height:13px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;background:var(--c);box-shadow:0 0 10px 3px var(--c);animation:xsl 1.6s ease-in-out infinite alternate;animation-delay:var(--d)}
+.xs-lights i::before{content:"";position:absolute;left:2px;top:-5px;width:5px;height:6px;background:#3a3a3a;border-radius:1px}
+@keyframes xsl{from{opacity:.45}to{opacity:1}}
+#xmasbtn{font:inherit;background:transparent;border:0;color:inherit;cursor:pointer;padding:0 6px}
+@media(prefers-reduced-motion:reduce){.xs-lights i{animation:none}}
