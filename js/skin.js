@@ -7,7 +7,9 @@ const get=()=>{try{return localStorage.getItem(KEY)}catch(_){return null}};
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let canvas,lights,raf=0,flakes=[];
 const set=(n,save=true)=>{if(!ids.includes(n))n='paper';if(n==='paper')root.removeAttribute('data-skin');else root.dataset.skin=n;
- if(save)try{localStorage.setItem(KEY,n)}catch(_){}
+ if(save)try{localStorage.setItem(KEY,n);
+  // the party games use their own theme key; share Christmas with them
+  if(n==='christmas')localStorage.setItem('kj-theme','christmas');else if(localStorage.getItem('kj-theme')==='christmas')localStorage.removeItem('kj-theme')}catch(_){}
  document.querySelectorAll('.skin-pop button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===n));
  const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=getComputedStyle(root).getPropertyValue('--bg').trim()||'#fdfdfc';
  if(document.body)xmas(n==='christmas')};
