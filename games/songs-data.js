@@ -39,6 +39,16 @@ export const PACKS={
   ['Dancing Queen','ABBA'],['Billie Jean','Michael Jackson'],['I Wanna Dance with Somebody','Whitney Houston'],['September','Earth, Wind & Fire'],['Africa','Toto'],['Livin\' on a Prayer','Bon Jovi'],
   ['Girls Just Want to Have Fun','Cyndi Lauper'],['Wannabe','Spice Girls'],['Hey Ya!','OutKast'],['Crazy in Love','Beyoncé'],['Rolling in the Deep','Adele'],['Someone Like You','Adele'],
   ['Shape of You','Ed Sheeran'],['Blinding Lights','The Weeknd'],['Levitating','Dua Lipa'],['As It Was','Harry Styles'],['Anti-Hero','Taylor Swift'],['Flowers','Miley Cyrus'],['good 4 u','Olivia Rodrigo'],
-  ['Happy','Pharrell Williams'],['Can\'t Stop the Feeling!','Justin Timberlake'],['Thinking Out Loud','Ed Sheeran'],['Party in the U.S.A.','Miley Cyrus'],['Since U Been Gone','Kelly Clarkson']]}
+  ['Happy','Pharrell Williams'],['Can\'t Stop the Feeling!','Justin Timberlake'],['Thinking Out Loud','Ed Sheeran'],['Party in the U.S.A.','Miley Cyrus'],['Since U Been Gone','Kelly Clarkson'],
+  ['Don\'t Stop Me Now','Queen'],['We Will Rock You','Queen'],['Take On Me','a-ha'],['Total Eclipse of the Heart','Bonnie Tyler'],['Eye of the Tiger','Survivor'],
+  ['I Want It That Way','Backstreet Boys'],['...Baby One More Time','Britney Spears'],['Toxic','Britney Spears'],['Say My Name','Destiny\'s Child'],['Single Ladies (Put a Ring on It)','Beyoncé'],
+  ['Firework','Katy Perry'],['Roar','Katy Perry'],['Teenage Dream','Katy Perry'],['Poker Face','Lady Gaga'],['Bad Romance','Lady Gaga'],
+  ['Just Dance','Lady Gaga'],['Tik Tok','Kesha'],['Party Rock Anthem','LMFAO'],['I Gotta Feeling','Black Eyed Peas'],['Where Is the Love?','Black Eyed Peas'],
+  ['Get Lucky','Daft Punk'],['Don\'t Start Now','Dua Lipa'],['Physical','Dua Lipa'],['Watermelon Sugar','Harry Styles'],['Bad Guy','Billie Eilish'],
+  ['drivers license','Olivia Rodrigo'],['Cruel Summer','Taylor Swift'],['Love Story','Taylor Swift'],['Blank Space','Taylor Swift'],['Bad Blood','Taylor Swift'],
+  ['Cheap Thrills','Sia'],['Chandelier','Sia'],['Shut Up and Dance','Walk the Moon'],['Counting Stars','OneRepublic'],['Home','Phillip Phillips'],
+  ['Stronger','Kelly Clarkson'],['Moves Like Jagger','Maroon 5'],['Sugar','Maroon 5'],['Girls Like You','Maroon 5'],['Can\'t Feel My Face','The Weeknd'],
+  ['Stayin\' Alive','Bee Gees'],['Super Freak','Rick James'],['Pour Some Sugar on Me','Def Leppard'],['Sweet Child o\' Mine','Guns N\' Roses'],['Jump','Van Halen'],
+  ['Come On Eileen','Dexys Midnight Runners'],['Walking on Sunshine','Katrina and the Waves'],['Don\'t You (Forget About Me)','Simple Minds'],['Just the Way You Are','Bruno Mars'],['24K Magic','Bruno Mars']]}
 };
 export const PACK_ORDER=['classics','pop','movies','carols','hits'];
