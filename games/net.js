@@ -53,7 +53,7 @@ export async function joinRoom(code,name,game){
  // check it is the right game. an empty or failed read is not proof of a wrong room (slow connection, host still setting up), so retry and never remove yourself over it
  let g=null;
  for(let i=0;i<4&&!g;i++){try{g=await b.get('rooms/'+code+'/game')}catch(e){if(!e.denied)throw e}if(!g)await sleep(300*(i+1))}
- if(g&&g!==game){await b.remove(me).catch(()=>{});throw Object.assign(new Error('that code is for a different game.'),{noRoom:true})}
+ if(g&&g!==game){await b.remove(me).catch(()=>{});throw Object.assign(new Error('that code is for a different game.'),{noRoom:true,wrongGame:g})}
  b.presence(me+'/on');
 }
 /* If your player record vanished but the room is still there, put it back instead of kicking you out. Throws if the room is gone. */
@@ -79,3 +79,9 @@ export async function leaveRoom(code){const b=await backend();await b.remove('ro
 export async function disconnect(){try{const b=await backend();b.off&&b.off()}catch(e){}}
 /* top n entries under a path, best first (ordered by child c) */
 export async function top(path,c,n){const b=await backend();return b.top(path,c,n)}
+
+/* If a code belongs to another game, send the player to that game's page and join it there (name is already saved). */
+export const GAME_PAGES={guess:'guess.html',clapback:'clapback.html',songs:'songs.html',wavelength:'wavelength.html',imposter:'imposter.html'};
+export function gotoGame(e,code){
+ const p=e&&e.wrongGame&&GAME_PAGES[e.wrongGame];if(!p)return false;
+ location.href=p+'#j='+code+'&go=1';return true}

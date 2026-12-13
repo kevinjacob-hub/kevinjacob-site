@@ -1,7 +1,7 @@
 /* Shared room shell for the live party games (Guess the Thing, Wavelength).
    Handles: host/join screens, QR + room code lobby, player list, reconnecting, closing the room.
    Each game supplies a config with its own settings, host screen and phone screen. */
-import{backend,createRoom,joinRoom,rejoin,watchConnection,closeRoom,leaveRoom,normCode,timeout}from'./net.js';
+import{backend,createRoom,joinRoom,rejoin,watchConnection,closeRoom,leaveRoom,normCode,timeout,gotoGame}from'./net.js';
 export const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 export const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 export const rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
@@ -167,18 +167,19 @@ export async function run(cfg){
    await timeout(joinRoom(c,name,GAME));
    code=c;role='player';save();SCREENS.forEach(s=>$('#'+s).hidden=true);
    mountPlayer();
-  }catch(e){fail(e);show('pjoin')}
+  }catch(e){if(gotoGame(e,c)){fail(new Error('that code is for another game. taking you there...'));return}fail(e);show('pjoin')}
  }
  async function init(){
   wire();
   try{B=await timeout(backend())}catch(e){fail(e);return}
   watchConnection(B);
-  const m=/[#&]j=([A-Za-z]{4})/.exec(location.hash);
+  const h=location.hash,m=/[#&]j=([A-Za-z]{4})/.exec(h);
   if(m){
    const c=normCode(m[1]),saved=ls.get(SKEY);
    history.replaceState(null,'',location.pathname+location.search);
    const name=cleanName(ls.get(NAMEKEY)||'');
-   if(saved&&saved.code===c&&saved.role==='player'&&name){await joinFlow(c,name);return}
+   const go=/[#&]go=1/.test(h);
+   if((go||(saved&&saved.code===c&&saved.role==='player'))&&name){await joinFlow(c,name);return}
    $('#jc').value=c;$('#jn').value=name;show('pjoin');
    if(name)$('#jgo').focus();else $('#jn').focus();
    return;
