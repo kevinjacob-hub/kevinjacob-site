@@ -21,4 +21,4 @@ import{top,timeout,disconnect}from'./net.js';
 try{const r=(await timeout(top('leaderboard/wavelength','r',1)))[0],el=document.getElementById('wtop');
  if(r&&el){el.textContent='★ top team score: '+r.pct+'% ('+r.players+')';el.className='a'}}catch(e){}finally{disconnect()}
 </script>
-</body></html>
+<script src="../js/tv.js"></script></body></html>
