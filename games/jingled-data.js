@@ -1,0 +1,62 @@
+/* Prompts for Jingled. Each prompt has the answers people most often give, most popular first. They set how rare an answer is:
+   the first few are "common" (low points), later ones worth more, and anything not listed is "rare". "a/b" means two spellings of the same answer. */
+const P=(q,list)=>[q,list.split('|')];
+export const PACKS={
+ classic:{name:'Christmas classics',prompts:[
+  P('Name something you find under the tree','presents/gifts/present|toys|wrapping paper|boxes|socks|clothes|ornaments|cards|tree skirt|candy|a puppy|books|gift cards'),
+  P('Name something you hang on a Christmas tree','ornaments/ornament|lights|tinsel|star|candy canes/candy cane|garland|angel|bows|popcorn|baubles/bauble|icicles|ribbon|photos'),
+  P('Name one of Santa’s reindeer','rudolph|dasher|dancer|prancer|vixen|comet|cupid|donner|blitzen'),
+  P('Name something you see on a Christmas card','snow|santa|tree|reindeer|snowman|presents|wreath|manger|angel|holly|lights|cardinal|mistletoe|star|stocking'),
+  P('Name something you put in a stocking','candy|toys|socks|chocolate|oranges/orange|candy cane|gift cards|coal|money|small gifts|lip balm|nuts|toothbrush|gum'),
+  P('Name something you do on Christmas Eve','open a present|sleep|watch a movie|church|cookies for santa|dinner|wrap presents|family time|read a story|go to church|carols|bake|play games|candlelight service|wait for santa'),
+  P('Name something people decorate for Christmas','tree|house|cookies|gingerbread house|mantel|door|yard|table|wreath|fireplace|roof|windows|stairs|car|cake'),
+  P('Name something you can hear at Christmas','bells|carols|jingle bells|laughter|wrapping paper|crackling fire|kids|santa|ho ho ho|sleigh bells|music|wind|crunching snow|choir|mariah carey'),
+  P('Name something that is red at Christmas','santa|santa hat|stockings|ribbon|poinsettia|rudolph’s nose|candy cane|bows|holly berries|ornaments|wrapping paper|sweater|cranberries|lights|mittens'),
+  P('Name something you do with the family at Christmas','eat|open presents|watch movies|play games|decorate the tree|sing|bake cookies|go to church|talk|argue|drive|sleep|take photos|read|hug'),
+  P('Name something you wrap','presents/gifts/present|boxes|toys|books|clothes|bikes|candy|jewelry|surprises|socks|gift cards|a car|bottles|a sandwich'),
+  P('Name something that could go wrong on Christmas','burning dinner|forgetting gifts|power outage|spilling|bad weather|broken lights|tangled lights|dry turkey|a fight|sick kids|flat tire|no tape|late flight|wrong size|a tree falling'),
+ ]},
+ food:{name:'Christmas food & drink',prompts:[
+  P('Name a Christmas cookie','sugar cookie/sugar cookies|gingerbread|chocolate chip|snickerdoodle|peanut butter blossom|shortbread|thumbprint|oatmeal raisin|candy cane cookie|peppermint|fudge|macaroon|biscotti|spritz|snowball'),
+  P('Name something you eat at a Christmas dinner','turkey|ham|mashed potatoes|stuffing|gravy|green beans|rolls|cranberry sauce|pie|prime rib|mac and cheese|corn|casserole|sweet potatoes|salad'),
+  P('Name a hot drink for winter','hot chocolate/cocoa|coffee|tea|cider|mulled wine|hot toddy|eggnog|latte|chai|peppermint mocha|warm milk|soup|spiced cider|irish coffee|apple cider'),
+  P('Name a Christmas candy','candy cane|chocolate|peppermint|gumdrops|m&ms|fudge|toffee|chocolate coins|lollipops|candy corn|gingerbread|reese’s trees|caramels|marshmallows|nougat'),
+  P('Name something you bake for the holidays','cookies|pie|bread|cake|gingerbread|brownies|fudge|cinnamon rolls|pumpkin pie|muffins|cupcakes|ham|casserole|pecan pie|fruitcake'),
+  P('Name a flavor you taste at Christmas','peppermint|cinnamon|chocolate|gingerbread|vanilla|nutmeg|ginger|maple|eggnog|cranberry|pumpkin|clove|caramel|orange|apple'),
+  P('Name something you put in hot chocolate','marshmallows/marshmallow|whipped cream|chocolate|candy cane|milk|cinnamon|sugar|peppermint|caramel|sprinkles|chocolate chips|baileys|cocoa|vanilla|nutmeg'),
+  P('Name a pie flavor','apple|pumpkin|pecan|cherry|key lime|blueberry|chocolate|lemon meringue|sweet potato|peach|banana cream|strawberry rhubarb|coconut cream|mince|custard'),
+  P('Name something people leave out for Santa','cookies|milk|carrots|a note|a drink|cake|water|beer|cocoa|cheese|a letter|sandwich|candy|a snack|apples'),
+  P('Name a holiday dessert','pie|cake|cookies|fudge|pudding|brownies|ice cream|gingerbread|yule log|cheesecake|trifle|cobbler|baklava|cupcakes|eggnog'),
+  P('Name something you put on a charcuterie board','cheese|crackers|salami|grapes|nuts|olives|fruit|jam|prosciutto|chocolate|bread|honey|pickles|brie|dried fruit'),
+  P('Name something you stuff','turkey|stockings|chicken|pepper|a pillow|mushrooms|peppers|a bag|a suitcase|your face|a tote|an envelope|a pie|a toy|a pumpkin'),
+ ]},
+ screen:{name:'Movies, songs & characters',prompts:[
+  P('Name a Christmas movie','elf|home alone|the grinch|a christmas story|the polar express|national lampoon’s christmas vacation|love actually|it’s a wonderful life|the santa clause|jingle all the way|the nightmare before christmas|frozen|miracle on 34th street|die hard|white christmas'),
+  P('Name a Christmas song','jingle bells|silent night|all i want for christmas is you|rudolph the red-nosed reindeer|white christmas|last christmas|deck the halls|joy to the world|frosty the snowman|let it snow|o holy night|santa baby|feliz navidad|winter wonderland|the first noel'),
+  P('Name a character from a Christmas story','santa|rudolph|the grinch|scrooge|frosty|buddy|elsa|tiny tim|mrs. claus|an elf|kevin|olaf|jack frost|clarence|cindy lou who'),
+  P('Name a famous Christmas singer','mariah carey|bing crosby|michael bublé|frank sinatra|nat king cole|elvis|wham!/wham|brenda lee|dean martin|andy williams|burl ives|justin bieber|ariana grande|kelly clarkson|john legend'),
+  P('Name a Christmas carol','silent night|jingle bells|o come all ye faithful|joy to the world|deck the halls|away in a manger|hark the herald angels sing|o holy night|the first noel|o christmas tree|we wish you a merry christmas|angels we have heard on high|good king wenceslas|o little town of bethlehem|jingle bell rock'),
+  P('Name a Christmas movie character’s catchphrase or line','ho ho ho|bah humbug|you’ll shoot your eye out|you serious clark|ya filthy animal|santa i know him|i love you|merry christmas|it’s a wonderful life|why is the carpet wet todd|bless you|son of a nutcracker|i’m a cotton-headed ninnymuggins|bells ring|the best way to spread christmas cheer'),
+  P('Name something from the Grinch','max|cindy lou who|whoville|the grinch|a heart|who pudding|roast beast|his cave|a sleigh|a dog|stealing christmas|green fur|mount crumpit|lorax|his heart grew'),
+  P('Name an animal in a Christmas story','reindeer|polar bear|penguin|dog|donkey|sheep|cat|elf|snowman|bird|owl|fox|cow|mouse|camel'),
+  P('Name something in the Nativity','jesus|mary|joseph|angel|manger|shepherd|star|wise men|donkey|sheep|baby|gold|frankincense|myrrh|stable'),
+  P('Name a Christmas song with a person’s name in it','rudolph|frosty|santa claus is coming to town|mary did you know|mister heatmiser|mr. grinch|feliz navidad|oh holy night|jesus|little drummer boy|good king wenceslas|ave maria|nuttin for christmas|dominick the donkey|wonderful christmastime'),
+  P('Name a toy kids ask Santa for','lego|barbie|doll|bike|video game|ps5/playstation|nintendo switch/switch|nerf gun|puppy|stuffed animal|hot wheels|iphone|robot|trampoline|drone'),
+  P('Name something Santa does','delivers presents|checks his list|flies|eats cookies|laughs|goes down chimneys|says ho ho ho|drinks milk|rides a sleigh|visits kids|makes toys|sees you when you’re sleeping|gets lost|climbs on the roof|has a beard'),
+ ]},
+ winter:{name:'Winter & cozy',prompts:[
+  P('Name something you wear in the snow','coat|boots|gloves|hat|scarf|snow pants|mittens|jacket|beanie|hoodie|earmuffs|socks|long underwear|goggles|snowsuit'),
+  P('Name a winter activity','skiing|sledding|snowboarding|building a snowman|ice skating|snowball fight|hot chocolate|snowshoeing|baking|reading|hiking|snow angels|hockey|watching movies|staying inside'),
+  P('Name something that’s cold','ice|snow|ice cream|winter|a fridge|freezer|popsicle|water|penguin|polar bear|wind|metal|my hands|frost|north pole'),
+  P('Name something you find in a snow globe','snow|a house|a snowman|a village|water|glitter|trees|santa|a town|a tree|a train|a castle|reindeer|a church|an angel'),
+  P('Name something you do by a fire','roast marshmallows|stay warm|read|relax|talk|drink cocoa|sit|tell stories|cuddle|sing|sleep|toast|warm hands|nap|eat s’mores'),
+  P('Name something that is white','snow|a cloud|milk|paper|a polar bear|salt|sugar|a snowman|ice|a ghost|a wedding dress|a dove|a tooth|marshmallow|cotton'),
+  P('Name something people do in January','resolutions|diet|go to the gym|take down decorations|clean|save money|sleep|exercise|return gifts|recover|plan|go back to work|watch football|shovel|detox'),
+  P('Name something you get stuck in during winter','snow|traffic|a blizzard|mud|ice|a snowbank|a car|a sweater|a power outage|a coat|a ditch|a scarf|a driveway|a drift|a jacket'),
+  P('Name something you use to stay warm','blanket|coat|fire|heater|socks|sweater|fireplace|hot chocolate|gloves|hat|scarf|slippers|electric blanket|a hug|hot tea'),
+  P('Name a winter holiday or celebration','christmas|new year’s|hanukkah|kwanzaa|valentine’s day|christmas eve|new year’s eve|boxing day|thanksgiving|epiphany|groundhog day|winter solstice|diwali|lunar new year|super bowl sunday'),
+  P('Name something you build','snowman|snow fort|house|a fire|a gingerbread house|a snow angel|lego|a sandcastle|a bridge|igloo|a puzzle|a bookshelf|a tree house|a robot|a snow sculpture'),
+  P('Name something you scrape or shovel','snow|ice|windshield|driveway|sidewalk|dirt|a car|the walk|a roof|the porch|gravel|paint|a plate|your boots|manure'),
+ ]}
+};
+export const PACK_ORDER=['classic','food','screen','winter'];
