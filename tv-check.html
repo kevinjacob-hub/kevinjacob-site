@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TV check</title>
+<style>
+body{margin:0;background:#101418;color:#f1f1ec;font:22px/1.5 Arial,Helvetica,sans-serif;padding:24px 40px 120px}
+h1{font-size:40px;margin:0 0 4px}h2{font-size:26px;margin:28px 0 8px;color:#ffd54a}
+.sub{color:#9aa4ad;margin:0 0 16px}
+.row{display:block;padding:4px 0;border-bottom:1px solid #26303a}
+.ok{color:#59e39a;font-weight:bold}.no{color:#ff7a7a;font-weight:bold}.mid{color:#ffd54a;font-weight:bold}
+code,#ua{color:#9fd0ff;word-break:break-all}
+#keys div{font-family:monospace;font-size:22px;padding:2px 0}
+a{color:#ffd54a;display:inline-block;margin:8px 22px 8px 0;padding:6px 14px;border:3px solid #ffd54a;border-radius:8px;text-decoration:none}
+a:focus{background:#ffd54a;color:#101418;outline:none}
+.tall{height:900px;margin-top:10px;border-left:6px solid #ffd54a;padding-left:18px;color:#9aa4ad}
+#hud{position:fixed;right:0;bottom:0;background:#000;color:#fff;padding:8px 16px;font:20px monospace;border-top-left-radius:10px}
+</style></head><body>
+<h1>TV check</h1>
+<p class="sub">Open this page in your TV's browser, scroll through it, press a few buttons on the remote, and read me what you see (or take a photo of the screen).</p>
+
+<h2>1. This browser</h2>
+<span class="row">User agent: <span id="ua"></span></span>
+<span class="row">Screen: <span id="scr"></span></span>
+<span class="row">Page area: <span id="vp"></span></span>
+
+<h2>2. What it can run (green is good)</h2>
+<div id="tests"></div>
+
+<h2>3. Remote control</h2>
+<p class="sub">Press buttons now. The last ten show here (name, code).</p>
+<div id="keys"><div>(no key pressed yet)</div></div>
+<span class="row">Pointer or mouse cursor moved: <span id="ptr" class="no">not yet</span></span>
+<span class="row">Mouse wheel / touch scroll seen: <span id="whl" class="no">not yet</span></span>
+
+<h2>4. Links (move to one and press OK)</h2>
+<a href="index.html?tv=1">Home (TV mode)</a><a href="work.html?tv=1">Work</a><a href="human.html?tv=1">Human</a><a href="games/">Party games</a>
+
+<h2>5. Scrolling</h2>
+<p class="sub">Scroll down this page. The number in the bottom-right corner should change.</p>
+<div class="tall">Keep going…</div>
+<div class="tall">…a little more…</div>
+<div class="tall">The end. Page scroll worked if the corner number reached the bottom.</div>
+<div id="hud">scroll 0</div>
+
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+$('ua').textContent=navigator.userAgent;
+function dims(){$('scr').textContent=screen.width+' x '+screen.height+'  (pixel ratio '+(window.devicePixelRatio||1)+')';$('vp').textContent=innerWidth+' x '+innerHeight}
+dims();window.addEventListener('resize',dims);
+var T=$('tests');
+function row(name,res,note){var d=document.createElement('span');d.className='row';d.innerHTML=name+': <span class="'+(res===true?'ok':res===false?'no':'mid')+'">'+(res===true?'yes':res===false?'NO':res)+'</span>'+(note?' <span style="color:#9aa4ad">'+note+'</span>':'');T.appendChild(d)}
+function css(p,v){try{return !!(window.CSS&&CSS.supports&&CSS.supports(p,v))}catch(e){return false}}
+function js(code){try{new Function(code)();return true}catch(e){return false}}
+var chromeV=(navigator.userAgent.match(/(?:Chrome|Chromium)\/(\d+)/)||[])[1];
+row('Browser engine',chromeV?'Chromium '+chromeV:'(not Chromium: '+(navigator.vendor||'unknown')+')',chromeV&&+chromeV<90?'older engine; the site has fallbacks for this':'');
+row('CSS inset',css('inset','0'));
+row('CSS aspect-ratio',css('aspect-ratio','1'));
+row('CSS clamp()',css('font-size','clamp(10px,2vw,20px)'));
+row('CSS min()',css('width','min(10px,50%)'));
+row('CSS grid',css('display','grid'));
+row('CSS color-mix',css('color','color-mix(in srgb,red,blue)'));
+row('CSS variables',css('--a','0'));
+row('Modern JS: ?. and ??',js('var a={};return a?.b??1'));
+row('Modern JS: async/await',js('(async function(){})'));
+row('JS modules (games)','noModule' in HTMLScriptElement.prototype);
+row('Object.hasOwn (needs polyfill if no)',!!Object.hasOwn);
+row('Object.fromEntries',!!Object.fromEntries);
+row('Array.flat',!!Array.prototype.flat);
+row('fetch',typeof fetch==='function');
+row('localStorage',(function(){try{localStorage.setItem('t','1');localStorage.removeItem('t');return true}catch(e){return false}})());
+row('IntersectionObserver',typeof IntersectionObserver==='function');
+row('Canvas 2D',!!document.createElement('canvas').getContext);
+row('WebGL (road trip map)',(function(){try{var c=document.createElement('canvas');return !!(c.getContext('webgl')||c.getContext('experimental-webgl'))}catch(e){return false}})());
+row('Audio (game sounds)',!!(window.AudioContext||window.webkitAudioContext));
+row('Touch events','ontouchstart' in window?true:'no','fine on a TV');
+row('Pointer events',!!window.PointerEvent);
+
+var K=$('keys'),log=[];
+window.addEventListener('keydown',function(e){log.unshift((e.key||'?')+'   keyCode '+e.keyCode+(e.code?'   '+e.code:''));log=log.slice(0,10);K.innerHTML='';log.forEach(function(l){var d=document.createElement('div');d.textContent=l;K.appendChild(d)})},true);
+window.addEventListener('mousemove',function(){$('ptr').textContent='yes';$('ptr').className='ok'});
+function w(){$('whl').textContent='yes';$('whl').className='ok'}
+window.addEventListener('wheel',w);window.addEventListener('touchmove',w);
+var h=$('hud');function sc(){h.textContent='scroll '+Math.round(window.pageYOffset||document.documentElement.scrollTop||0)+' / '+Math.round(document.documentElement.scrollHeight-innerHeight)}
+window.addEventListener('scroll',function(){sc();w()});sc();
+})();
+</script></body></html>

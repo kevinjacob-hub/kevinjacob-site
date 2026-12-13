@@ -9,7 +9,7 @@
 /* ---- timer ---- */
 .cbt{position:relative;display:flex;align-items:center;gap:10px;margin:6px auto 14px;max-width:420px}
 .cbt .tr{position:relative;flex:1;height:14px;border-radius:99px;background:var(--line);overflow:hidden}
-.cbt .tr i{position:absolute;inset:0 auto 0 0;width:calc(var(--p,1)*100%);border-radius:99px;background:linear-gradient(90deg,var(--ok),var(--acc));transition:width .5s linear}
+.cbt .tr i{position:absolute;top:0;right:auto;bottom:0;left:0;inset:0 auto 0 0;width:calc(var(--p,1)*100%);border-radius:99px;background:linear-gradient(90deg,var(--ok),var(--acc));transition:width .5s linear}
 .cbt b{min-width:3.2ch;text-align:right;font-size:22px;font-variant-numeric:tabular-nums;color:var(--ok)}
 .cbt.hot b{color:var(--acc);animation:cb-beat .5s ease-in-out infinite}
 .cbt.hot .tr i{background:var(--acc)}
@@ -37,11 +37,11 @@
 .pchips span{padding:5px 12px;border-radius:99px;background:var(--panel);border:1px solid var(--line);animation:cb-pop .4s cubic-bezier(.2,1.8,.4,1) both}
 
 /* ---- big banners ---- */
-.banner{text-align:center;font-size:clamp(26px,8vw,48px);font-weight:700;color:var(--acc);margin:6px 0 10px;animation:cb-stamp .6s cubic-bezier(.2,2,.4,1) both;text-shadow:0 3px 0 color-mix(in srgb,var(--acc) 30%,transparent)}
+.banner{text-align:center;font-size:48px;font-size:clamp(26px,8vw,48px);font-weight:700;color:var(--acc);margin:6px 0 10px;animation:cb-stamp .6s cubic-bezier(.2,2,.4,1) both;text-shadow:0 3px 0 color-mix(in srgb,var(--acc) 30%,transparent)}
 .crown{display:block;font-size:56px;animation:cb-bob 1.6s ease-in-out infinite}
 
 /* ---- confetti ---- */
-.cfx{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:50}
+.cfx{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;pointer-events:none;overflow:hidden;z-index:50}
 .cfx i{position:absolute;top:-12px;width:9px;height:14px;border-radius:2px;animation:cb-fall var(--t,2.4s) var(--d,0s) cubic-bezier(.3,.6,.5,1) forwards}
 @keyframes cb-fall{0%{transform:translate3d(0,0,0) rotate(0)}100%{transform:translate3d(var(--x,0),105vh,0) rotate(var(--r,540deg))}}
 
@@ -49,3 +49,5 @@
  body.fun *,body.fun *::before,body.fun *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
  .cfx{display:none}
 }
+
+/*compat*/
