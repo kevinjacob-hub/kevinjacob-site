@@ -63,7 +63,7 @@ function ensure(G,n){
 const audio=new Audio();audio.preload='auto';window.__songAudio=audio;
 const SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
 let stopT=0;
-const stopAudio=()=>{clearTimeout(stopT);try{audio.pause()}catch(_){}};
+const stopAudio=()=>{clearTimeout(stopT);audio.loop=false;try{audio.pause()}catch(_){}};
 // browsers only let a page play sound after a tap; the start button counts, so touch the audio element right then
 document.addEventListener('click',e=>{if(e.target.closest('#start')){try{audio.src=SILENT;const p=audio.play();p&&p.catch&&p.catch(function(){})}catch(_){}}},true);
 function loadClip(url){return new Promise(res=>{let done=false;const fin=v=>{if(done)return;done=true;audio.oncanplay=audio.onerror=null;res(v)};
@@ -138,7 +138,7 @@ async function endRound(H,winner){
  H.saveG();
  await H.update({status:'revealed',public:Object.assign({},H.PUB,{board:board(G.scores)}),
   reveal:{round:G.r+1,rounds:G.rounds,title:s.title,artist:s.artist,art:s.art||'',win:winner||null,winner:winner?G.scores[winner].n:null,stage:c.stage+1,len:c.lens[c.stage],pts:p,board:board(G.scores),last:G.r>=G.rounds-1}});
- try{clearTimeout(stopT);audio.play();stopT=setTimeout(stopAudio,12000)}catch(_){}   // let the song carry on while the answer shows
+ try{clearTimeout(stopT);audio.loop=true;audio.play()}catch(_){}   // the song keeps playing (and loops) on the answer screen until the host moves on
 }
 
 /* ---------- phone side helpers ---------- */
