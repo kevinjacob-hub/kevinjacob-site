@@ -25,11 +25,12 @@ $('#tb').addEventListener('pointermove',e=>{if(!drag)return;const r=win.getBound
 const end=()=>{drag=null};$('#tb').addEventListener('pointerup',end);$('#tb').addEventListener('pointercancel',end);
 // explorer
 const files=[...document.querySelectorAll('#files [data-n]')];
-const spy=()=>{const top=ed.getBoundingClientRect().top+90;let cur=files[0];
+const flat=()=>document.documentElement.classList.contains('tv');
+const spy=()=>{const top=(flat()?0:ed.getBoundingClientRect().top)+90;let cur=files[0];
  for(const b of files){const el=document.getElementById(b.dataset.s);if(el&&el.getBoundingClientRect().top<=top)cur=b}
- if(ed.scrollTop+ed.clientHeight>=ed.scrollHeight-4)cur=files[files.length-1];
+ if(flat()?innerHeight+scrollY>=document.documentElement.scrollHeight-4:ed.scrollTop+ed.clientHeight>=ed.scrollHeight-4)cur=files[files.length-1];
  files.forEach(b=>b.classList.toggle('on',b===cur));$('#tabname').textContent=cur.dataset.n;$('#crumb').textContent='kevinjacob › '+cur.dataset.n};
-ed.addEventListener('scroll',spy,{passive:true});spy();
+ed.addEventListener('scroll',spy,{passive:true});addEventListener('scroll',()=>{if(flat())spy()},{passive:true});spy();
 // mobile drawer
 const side=v=>{win.classList.toggle('side-open',v);$('#burger').setAttribute('aria-expanded',String(v))};
 $('#burger').onclick=()=>side(!win.classList.contains('side-open'));

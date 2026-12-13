@@ -9,8 +9,15 @@ if(!on&&/SMART-?TV|SmartTV|Tizen|Web0S|webOS|NetCast|HbbTV|BRAVIA|SonyDTV|AFT[A-
 if(!on)return;
 const root=document.documentElement;root.classList.add('tv');
 const st=document.createElement('style');
-st.textContent='html.tv *:focus{outline:4px solid #ffb800!important;outline-offset:3px!important;border-radius:6px}html.tv *:focus:not(:focus-visible){outline:4px solid #ffb800!important}html.tv :focus{scroll-margin:110px}html.tv a,html.tv button,html.tv summary,html.tv [role=button]{min-height:40px}html.tv body{cursor:none}html.tv .nav a,html.tv .nav button{padding-top:8px!important;padding-bottom:8px!important}';
+st.textContent='html.tv *:focus{outline:4px solid #ffb800!important;outline-offset:3px!important;border-radius:6px}html.tv *:focus:not(:focus-visible){outline:4px solid #ffb800!important}html.tv :focus{scroll-margin:110px}html.tv a,html.tv button,html.tv summary,html.tv [role=button]{min-height:40px}html.tv .nav a,html.tv .nav button{padding-top:8px!important;padding-bottom:8px!important}';
 document.head.append(st);
+
+// The old IDE look is a floating window with its own scrolling pane, which TV browsers handle badly (the page itself doesn't scroll).
+// In TV mode that page becomes a normal full-width page: the explorer is a sticky left column and the whole page scrolls.
+if(document.getElementById('intro')&&document.getElementById('ed')){
+ const f=document.createElement('style');
+ f.textContent='html.tv,html.tv body{height:auto!important;overflow:visible!important;overflow-x:hidden!important}html.tv #intro{position:static!important;overflow:visible!important;inset:auto!important}html.tv .desk{position:static!important;display:block!important;padding:0!important;height:auto!important;background:var(--bg)!important}html.tv .win{position:static!important;display:block!important;width:100%!important;max-width:none!important;height:auto!important;max-height:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;transform:none!important;overflow:visible!important}html.tv .win .tb,html.tv .dock,html.tv .rz,html.tv .rzw,html.tv .burger,html.tv .empty{display:none!important}html.tv .body{display:flex!important;align-items:flex-start!important;height:auto!important;min-height:0!important}html.tv .side{position:sticky!important;top:0!important;left:auto!important;max-height:100vh!important;width:240px!important;flex:none!important;transform:none!important;overflow:auto!important;z-index:2}html.tv .main{display:block!important;min-width:0!important;flex:1!important}html.tv .ed{overflow:visible!important;height:auto!important;padding:22px 32px 40px!important}html.tv .term,html.tv .term.sized{height:auto!important;overflow:visible!important;display:block!important}html.tv .term .o,html.tv .term.sized .o{max-height:none!important}html.tv .sb{position:sticky!important;bottom:0!important;z-index:5}html.tv .tabs{position:sticky!important;top:0!important;z-index:3}html.tv #game{position:fixed!important;inset:0!important}';
+ document.head.append(f);root.classList.add('tv-flat')}
 
 const SEL='a[href],button,input,textarea,select,summary,[tabindex],[data-c],[data-s]';
 const gameUp=()=>{const g=document.getElementById('game');return g&&!g.hidden&&getComputedStyle(g).display!=='none'};
@@ -36,7 +43,8 @@ const scroller=cur=>{let s=cur&&scrollable(cur);if(s)return s;
  const ed=document.getElementById('ed');if(ed&&ed.scrollHeight>ed.clientHeight+4&&ed.offsetParent)return ed;return document.scrollingElement||root};
 const box=s=>s===document.scrollingElement||s===root||s===document.body?{top:0,bottom:innerHeight,left:0,right:innerWidth,h:innerHeight}:(r=>({top:Math.max(0,r.top),bottom:Math.min(innerHeight,r.bottom),left:r.left,right:r.right,h:r.height}))(s.getBoundingClientRect());
 const inView=(r,b)=>r.bottom>b.top+6&&r.top<b.bottom-6;
-const by=(s,dy)=>{if(s.scrollTo)s.scrollTo({top:s.scrollTop+dy,behavior:'smooth'});else s.scrollTop+=dy};
+const smooth='scrollBehavior' in root.style;
+const by=(s,dy)=>{const w=s===document.scrollingElement||s===root||s===document.body;const y=(w?(window.pageYOffset||root.scrollTop):s.scrollTop)+dy;if(smooth)(w?window:s).scrollTo({top:y,behavior:'smooth'});else if(w)window.scrollTo(0,y);else s.scrollTop=y};
 const page=(dir,s)=>by(s,dir*Math.round(box(s).h*.6));
 
 const pick=(cur,dir,list)=>{const r=cur.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let best=null,bs=1e12;
