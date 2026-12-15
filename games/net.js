@@ -81,7 +81,7 @@ export async function disconnect(){try{const b=await backend();b.off&&b.off()}ca
 export async function top(path,c,n){const b=await backend();return b.top(path,c,n)}
 
 /* If a code belongs to another game, send the player to that game's page and join it there (name is already saved). */
-export const GAME_PAGES={guess:'guess.html',clapback:'clapback.html',songs:'songs.html',longshot:'longshot.html',wavelength:'wavelength.html',imposter:'imposter.html'};
+export const GAME_PAGES={guess:'guess.html',clapback:'clapback.html',songs:'songs.html',cauldron:'cauldron.html',wavelength:'wavelength.html',imposter:'imposter.html'};
 export function gotoGame(e,code){
  const p=e&&e.wrongGame&&GAME_PAGES[e.wrongGame];if(!p)return false;
  location.href=p+'#j='+code+'&go=1';return true}

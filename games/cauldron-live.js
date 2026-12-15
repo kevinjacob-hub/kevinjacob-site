@@ -1,16 +1,16 @@
-/* Longshot, live version (a "name as many as you can" game). Everyone gets the same prompt and types as many answers as they can
-   before the timer ends. Common answers are worth little, rare ones a lot, and if you give the same answer as someone else you split the points ("matched"). */
+/* Cauldron, live version (a "name as many as you can" game). Everyone gets the same prompt and types as many answers as they can
+   before the timer ends. Common answers are worth little, rare ones a lot, and if you give the same answer as someone else you split the points ("hexed"). */
 import{run,$,esc,shuffle,ls,setView}from'./roomkit.js';
 import{sfx}from'./sfx.js';
-import{PACKS,PACK_ORDER}from'./longshot-data.js';
-const SETKEY='kj-longshot-live-settings',ROUNDS=[3,5,8],TIMES=[30,45,60],MAXA=12,GRACE=1500;
+import{PACKS,PACK_ORDER}from'./cauldron-data.js';
+const SETKEY='kj-cauldron-live-settings',ROUNDS=[3,5,8],TIMES=[30,45,60],MAXA=12,GRACE=1500;
 const S=Object.assign({rounds:5,time:45,pack:'everyday'},ls.get(SETKEY)||{});
 const N=x=>Number(x)||0;
 const board=sc=>Object.values(sc).map(x=>({n:x.n,s:x.s})).sort((a,b)=>b.s-a.s);
 const boardHtml=(b,final)=>'<h2>'+(final?'final scores':'scoreboard')+'</h2>'+(b||[]).map((x,i)=>'<div class="row"><span>'+(final&&i===0?'★ ':'')+esc(x.n)+'</span><b class="a">'+N(x.s)+'</b></div>').join('');
 
 /* ---------- matching answers ---------- */
-const TIER={tinsel:{v:1000,e:'🟢',n:'common'},bauble:{v:2000,e:'🔵',n:'solid'},bell:{v:3000,e:'🟣',n:'uncommon'},star:{v:5000,e:'⭐',n:'longshot'}};
+const TIER={tinsel:{v:1000,e:'🧪',n:'murky brew'},bauble:{v:2000,e:'⚗️',n:'bubbling brew'},bell:{v:3000,e:'🔮',n:'glowing brew'},star:{v:5000,e:'✨',n:'legendary elixir'}};
 const gn=s=>String(s||'').toLowerCase().replace(/&/g,' and ').replace(/[’'`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const stem=w=>w.length>3&&w.endsWith('s')&&!w.endsWith('ss')?w.slice(0,-1):w;
 const key=s=>gn(s).replace(/^(a|an|the) /,'').split(' ').map(stem).join(' ');
@@ -110,7 +110,7 @@ function pump(P){
 const ackedN=(P,rn)=>{const a=/^(\d+)\|(\d+)\|ok$/.exec(P.vote||'');return a&&+a[1]===rn?+a[2]:0};
 
 run({
- game:'longshot',
+ game:'cauldron',
  renderSetup(){
   if(!ROUNDS.includes(S.rounds))S.rounds=5;if(!TIMES.includes(S.time))S.time=45;if(!PACKS[S.pack]&&S.pack!=='all')S.pack='everyday';
   $('#lv').textContent=S.rounds;
@@ -161,7 +161,7 @@ run({
    $('#rno').textContent='round '+r.round+' of '+r.rounds;$('#rq').textContent=r.prompt;
    $('#gr').innerHTML=r.groups.length?r.groups.map((g,i)=>{const T=TIER[g.tier],who=g.u.map(u=>esc(r.names[u]||'?')).join(', ');
     return'<div class="row'+(fresh?' cb-pop':'')+'" data-act="bad" data-g="'+esc(g.id)+'" style="'+(fresh?'animation-delay:'+Math.min(i,24)*70+'ms;':'')+'cursor:pointer;'+(g.bad?'opacity:.5;text-decoration:line-through':'')+'">'
-     +'<span><b>'+T.e+' '+esc(g.t)+'</b> <span class="d">'+T.n+(g.u.length>1?' · matched':'')+'<br>'+who+'</span></span><b class="a">'+(g.bad?'✗':'+'+g.e)+'</b></div>'}).join(''):'<p class="ctr d">nobody wrote anything!</p>';
+     +'<span><b>'+T.e+' '+esc(g.t)+'</b> <span class="d">'+T.n+(g.u.length>1?' · hexed':'')+'<br>'+who+'</span></span><b class="a">'+(g.bad?'✗':'+'+g.e)+'</b></div>'}).join(''):'<p class="ctr d">nobody wrote anything!</p>';
    const pl=Object.keys(r.names).filter(u=>r.pts[u]).sort((a,b)=>r.pts[b]-r.pts[a]);
    $('#rb').innerHTML=pl.length?'<h2>this round</h2>'+pl.map(u=>'<div class="row"><span>'+esc(r.names[u])+'</span><b class="a">+'+N(r.pts[u])+'</b></div>').join(''):'';
    $('#hb').innerHTML=boardHtml(r.board);$('#nx').textContent=r.last?'final scores ▶':'next round ▶';
@@ -169,7 +169,7 @@ run({
    return;
   }
   // writing
-  const fresh=setView(el,'play'+(pub.round||0),'<p class="ctr d" id="rno"></p><h1 class="ctr" id="hq"></h1><div class="cbt" id="tm"><span class="tr"><i></i></span><b></b></div><div class="pchips" id="pc"></div><p class="ctr"><button data-act="end">time’s up now</button></p><div id="hb"></div>');
+  const fresh=setView(el,'play'+(pub.round||0),'<p class="ctr d" id="rno"></p><h1 class="ctr" id="hq"></h1><div class="cbt" id="tm"><span class="tr"><i></i></span><b></b></div><div class="pchips" id="pc"></div><p class="ctr"><button data-act="end">end the brew</button></p><div id="hb"></div>');
   $('#rno').textContent='round '+(pub.round||1)+' of '+(pub.rounds||'?');$('#hq').textContent=pub.prompt||'';
   const c=G&&G.cur,on=H.online();
   $('#pc').innerHTML=on.map(u=>{const n=c?(c.ans[u]||[]).length:0,d=c&&c.done[u];return'<span>'+esc((H.PL[u]||{}).name||'?')+' · '+n+(d?' ✓':'')+'</span>'}).join('');
@@ -187,7 +187,7 @@ run({
   if(st===null)return;
   const list=Object.values(P.players||{});
   if(st==='lobby'){
-   setView(el,'lobby','<p class="ctr d">Get ready to think fast. You’ll get a prompt and a timer, and you type as many answers as you can. Answers nobody else thinks of are worth the most, but if you match someone you split the points.</p><div id="wait" class="ctr"></div>');
+   setView(el,'lobby','<p class="ctr d">The cauldron is bubbling. You’ll get a prompt and a timer, and you toss in as many answers as you can. Answers nobody else thinks of make the strongest brews, but if you match someone, you’re hexed and split the points.</p><div id="wait" class="ctr"></div>');
    $('#wait').innerHTML='<p>'+list.length+' player'+(list.length===1?'':'s')+' in the room: '+list.map(p=>esc(p.name)).join(', ')+'</p><p>Waiting for the host to start.</p>';return;
   }
   if(st==='done'){
@@ -200,7 +200,7 @@ run({
    const mine=r.groups.filter(g=>g.u.includes(me));
    $('#rt').textContent=(r.pts[me]?'+'+N(r.pts[me]):'+0');
    $('#mine').innerHTML=mine.length?mine.map((g,i)=>{const T=TIER[g.tier],oth=g.u.filter(u=>u!==me).map(u=>esc(r.names[u]||'?'));
-    return'<div class="row'+(fresh?' cb-pop':'')+'" style="'+(fresh?'animation-delay:'+Math.min(i,14)*80+'ms;':'')+(g.bad?'opacity:.5;text-decoration:line-through':'')+'"><span><b>'+T.e+' '+esc(g.t)+'</b> <span class="d">'+T.n+'<br>'+(g.bad?'crossed out':oth.length?'matched with '+oth.join(', '):'only you!')+'</span></span><b class="a">'+(g.bad?'✗':'+'+g.e)+'</b></div>'}).join(''):'<p class="ctr d">You didn’t write any answers this round.</p>';
+    return'<div class="row'+(fresh?' cb-pop':'')+'" style="'+(fresh?'animation-delay:'+Math.min(i,14)*80+'ms;':'')+(g.bad?'opacity:.5;text-decoration:line-through':'')+'"><span><b>'+T.e+' '+esc(g.t)+'</b> <span class="d">'+T.n+'<br>'+(g.bad?'crossed out':oth.length?'hexed with '+oth.join(', '):'only you!')+'</span></span><b class="a">'+(g.bad?'✗':'+'+g.e)+'</b></div>'}).join(''):'<p class="ctr d">You didn’t write any answers this round.</p>';
    $('#b').innerHTML=boardHtml(r.board);
    if(fresh)sfx.play(r.pts[me]?'cheer':'boo');
    return;
@@ -208,17 +208,17 @@ run({
   // writing
   const rn=N(pub.round);
   if(MY.rn!==rn){MY.rn=rn;MY.list=[];MY.done=false;MY.out=0;MY.t=0}
-  const fresh=setView(el,'play'+rn,'<p class="ctr d" id="rno"></p><h1 class="ctr" id="pq"></h1><div class="cbt" id="tm"><span class="tr"><i></i></span><b></b></div><div class="nm"><input type="text" id="at" data-enter="add" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="type an answer, press enter" aria-label="Your answer"><button data-act="add" id="ab">add</button></div><p class="hint ctr" id="cnt"></p><div id="mine"></div><p class="ctr"><button data-act="done" id="dn">I’m done</button></p>');
+  const fresh=setView(el,'play'+rn,'<p class="ctr d" id="rno"></p><h1 class="ctr" id="pq"></h1><div class="cbt" id="tm"><span class="tr"><i></i></span><b></b></div><div class="nm"><input type="text" id="at" data-enter="add" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="toss in an answer (press enter)" aria-label="Your answer"><button data-act="add" id="ab">add</button></div><p class="hint ctr" id="cnt"></p><div id="mine"></div><p class="ctr"><button data-act="done" id="dn">I’m done</button></p>');
   if(fresh){el._pt=Date.now();const i=$('#at');i&&i.focus()}
   $('#rno').textContent='round '+rn+' of '+N(pub.rounds);$('#pq').textContent=pub.prompt||'';
   const ak=ackedN(P,rn),over=Date.now()-(el._pt||Date.now())>=N(pub.psec)*1000;
   $('#mine').innerHTML=MY.list.slice().reverse().map((t,i)=>{const idx=MY.list.length-1-i;return'<div class="row"><span>'+esc(t)+'</span><span class="'+(idx<ak?'u':'d')+'">'+(idx<ak?'✓':'…')+'</span></div>'}).join('');
-  $('#cnt').textContent=MY.done?'done! waiting for the others…':over?'time’s up! waiting for the results…':MY.list.length+' of '+MAXA+' answers';
+  $('#cnt').textContent=MY.done?'done! the others are still brewing…':over?'the brew is ready! waiting for the results…':MY.list.length+' of '+MAXA+' answers';
   const dis=MY.done||over;$('#at').disabled=dis;$('#ab').disabled=dis||MY.list.length>=MAXA;$('#dn').disabled=dis;
   pump(P);
   const cd=()=>{const t=$('#tm');if(!t)return;const left=Math.max(0,N(pub.psec)-(Date.now()-(el._pt||Date.now()))/1000),s=Math.ceil(left);
    t.style.setProperty('--p',Math.min(1,left/N(pub.psec||45)));t.querySelector('b').textContent=s;t.classList.toggle('hot',s<=10);t.classList.toggle('hurry',s<=5&&s>0);
-   if(left<=0&&!el._over){el._over=1;$('#at').disabled=true;$('#ab').disabled=true;$('#dn').disabled=true;$('#cnt').textContent='time’s up! waiting for the results…';sfx.play('buzzer')}
+   if(left<=0&&!el._over){el._over=1;$('#at').disabled=true;$('#ab').disabled=true;$('#dn').disabled=true;$('#cnt').textContent='the brew is ready! waiting for the results…';sfx.play('buzzer')}
    pump(P)};
   el._over=over?1:0;cd();ptick=setInterval(cd,500);
  },
@@ -234,6 +234,6 @@ run({
    const m=$('#mine');if(m){const ak=ackedN(P,rn);m.innerHTML=MY.list.slice().reverse().map((x,i)=>{const idx=MY.list.length-1-i;return'<div class="row"><span>'+esc(x)+'</span><span class="'+(idx<ak?'u':'d')+'">'+(idx<ak?'✓':'…')+'</span></div>'}).join('')}
    const c=$('#cnt');if(c)c.textContent=MY.list.length+' of '+MAXA+' answers';
    pump(P);
-  }else if(act==='done'){MY.done=true;pump(P);const d=$('#dn');if(d)d.disabled=true;const i=$('#at');if(i)i.disabled=true;const a=$('#ab');if(a)a.disabled=true;const c=$('#cnt');if(c)c.textContent='done! waiting for the others…'}
+  }else if(act==='done'){MY.done=true;pump(P);const d=$('#dn');if(d)d.disabled=true;const i=$('#at');if(i)i.disabled=true;const a=$('#ab');if(a)a.disabled=true;const c=$('#cnt');if(c)c.textContent='done! the others are still brewing…'}
  }
 });
