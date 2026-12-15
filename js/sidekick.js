@@ -21,7 +21,7 @@ const NOTES={
   ['.foot','r',['laugh','smile'],'thanks for reading all that. for real.']],
  games:[
   ['.lede','r',['laugh','look'],'game night! everyone plays on their own phone.'],
-  ['.gfeat','l',['surprised','laugh'],'new: cauldron. toss in answers, rare ones brew big. match someone and you’re hexed!'],
+  ['.gfeat','l',['surprised','laugh'],'new: heist. sneak in answers, rare ones are the big score. match someone and you trip the alarm!'],
   ['.gdoors:nth-of-type(2)','r',['laugh','look'],'imposter gets heated. don’t trust anyone. including me.'],
   ['.how','l',['smile','look'],'no apps, no accounts. just a QR code.'],
   ['.foot','r',['laugh','smile'],'have fun! no mean clapbacks. okay, a few.']],

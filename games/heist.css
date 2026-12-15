@@ -1,0 +1,28 @@
+/* Heist: a blueprint-and-laser look that stays the same whatever site theme is picked. */
+body.heist{--bg:#0a1322;--fg:#e8f2ff;--dim:#8da6c8;--acc:#ffc83d;--ok:#4de3ff;--onacc:#0a1322;--panel:#112039;--card:#112039;--soft:#17294a;--line:#27426e;--land:#112039;--inset:#0e1b32;
+ background:var(--bg);min-height:100vh}
+/* blueprint grid */
+body.heist::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+ background:linear-gradient(rgba(77,227,255,.07) 1px,transparent 1px) 0 0/32px 32px,linear-gradient(90deg,rgba(77,227,255,.07) 1px,transparent 1px) 0 0/32px 32px,radial-gradient(900px 500px at 50% -10%,rgba(77,227,255,.16),transparent 65%)}
+/* a security laser sweeping down the page */
+body.heist::after{content:"";position:fixed;left:0;right:0;height:2px;top:0;pointer-events:none;z-index:0;background:linear-gradient(90deg,transparent,#ff3b4e 15%,#ff3b4e 85%,transparent);box-shadow:0 0 10px 2px rgba(255,59,78,.75);opacity:.55;animation:heist-laser 9s ease-in-out infinite alternate}
+@keyframes heist-laser{from{top:6%}to{top:96%}}
+body.heist .wrap{position:relative;z-index:1}
+body.heist h1,body.heist h2{color:#fff}
+body.heist h2{letter-spacing:.01em}
+body.heist .bar a:first-child{color:#cfe6ff}
+body.heist .bar .sp{color:var(--acc)}
+body.heist button,body.heist .btn{border-color:#8fb4e8;box-shadow:2px 2px 0 #8fb4e8;color:var(--fg);background:var(--panel)}
+body.heist button:hover,body.heist .btn:hover,body.heist button:focus-visible{background:var(--soft);border-color:var(--acc)}
+body.heist button:active{box-shadow:0 0 0 #8fb4e8}
+body.heist .bar .tb{box-shadow:none;border-color:var(--line)}
+:root body.heist .big{background:var(--acc);color:var(--onacc);border-color:#8fb4e8;box-shadow:3px 3px 0 #8fb4e8}
+body.heist input,body.heist textarea{background:var(--inset);color:var(--fg);border-color:var(--line)}
+body.heist input:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(255,200,61,.25)}
+body.heist .qrbox{border-color:#8fb4e8;box-shadow:4px 4px 0 #8fb4e8;background:#fff}
+body.heist .skin{display:none}   /* the look is fixed on this page */
+body.heist .row,body.heist .card{border-color:var(--line)}
+body.heist .cbt .tr i{background:linear-gradient(90deg,#4de3ff,#ffc83d)}
+body.heist .cbt.hot .tr i{background:#ff3b4e}
+body.heist .cbt.hot b{color:#ff6b7a}
+@media(prefers-reduced-motion:reduce){body.heist::after{animation:none;top:50%;opacity:.25}}

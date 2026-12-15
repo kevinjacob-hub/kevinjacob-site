@@ -1,4 +1,4 @@
-/* Prompts for Cauldron. Each prompt has the answers people most often give, most popular first. They set how rare an answer is:
+/* Prompts for Heist. Each prompt has the answers people most often give, most popular first. They set how rare an answer is:
    the first few are "common" (low points), later ones worth more, and anything not listed is "rare". "a/b" means two spellings of the same answer. */
 const P=(q,list)=>[q,list.split('|')];
 export const PACKS={
