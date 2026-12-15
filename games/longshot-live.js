@@ -1,16 +1,16 @@
-/* Jingled, live version (a Christmas take on the "name as many as you can" game). Everyone gets the same prompt and types as many answers as they can
-   before the timer ends. Common answers are worth little, rare ones a lot, and if you give the same answer as someone else you split the points ("jingled"). */
+/* Longshot, live version (a "name as many as you can" game). Everyone gets the same prompt and types as many answers as they can
+   before the timer ends. Common answers are worth little, rare ones a lot, and if you give the same answer as someone else you split the points ("matched"). */
 import{run,$,esc,shuffle,ls,setView}from'./roomkit.js';
 import{sfx}from'./sfx.js';
-import{PACKS,PACK_ORDER}from'./jingled-data.js';
-const SETKEY='kj-jingled-live-settings',ROUNDS=[3,5,8],TIMES=[30,45,60],MAXA=12,GRACE=1500;
-const S=Object.assign({rounds:5,time:45,pack:'classic'},ls.get(SETKEY)||{});
+import{PACKS,PACK_ORDER}from'./longshot-data.js';
+const SETKEY='kj-longshot-live-settings',ROUNDS=[3,5,8],TIMES=[30,45,60],MAXA=12,GRACE=1500;
+const S=Object.assign({rounds:5,time:45,pack:'everyday'},ls.get(SETKEY)||{});
 const N=x=>Number(x)||0;
 const board=sc=>Object.values(sc).map(x=>({n:x.n,s:x.s})).sort((a,b)=>b.s-a.s);
 const boardHtml=(b,final)=>'<h2>'+(final?'final scores':'scoreboard')+'</h2>'+(b||[]).map((x,i)=>'<div class="row"><span>'+(final&&i===0?'★ ':'')+esc(x.n)+'</span><b class="a">'+N(x.s)+'</b></div>').join('');
 
 /* ---------- matching answers ---------- */
-const TIER={tinsel:{v:1000,e:'🎀',n:'tinsel'},bauble:{v:2000,e:'🔴',n:'bauble'},bell:{v:3000,e:'🔔',n:'silver bell'},star:{v:5000,e:'⭐',n:'golden star'}};
+const TIER={tinsel:{v:1000,e:'🟢',n:'common'},bauble:{v:2000,e:'🔵',n:'solid'},bell:{v:3000,e:'🟣',n:'uncommon'},star:{v:5000,e:'⭐',n:'longshot'}};
 const gn=s=>String(s||'').toLowerCase().replace(/&/g,' and ').replace(/[’'`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const stem=w=>w.length>3&&w.endsWith('s')&&!w.endsWith('ss')?w.slice(0,-1):w;
 const key=s=>gn(s).replace(/^(a|an|the) /,'').split(' ').map(stem).join(' ');
@@ -110,12 +110,12 @@ function pump(P){
 const ackedN=(P,rn)=>{const a=/^(\d+)\|(\d+)\|ok$/.exec(P.vote||'');return a&&+a[1]===rn?+a[2]:0};
 
 run({
- game:'jingled',
+ game:'longshot',
  renderSetup(){
-  if(!ROUNDS.includes(S.rounds))S.rounds=5;if(!TIMES.includes(S.time))S.time=45;if(!PACKS[S.pack]&&S.pack!=='all')S.pack='classic';
+  if(!ROUNDS.includes(S.rounds))S.rounds=5;if(!TIMES.includes(S.time))S.time=45;if(!PACKS[S.pack]&&S.pack!=='all')S.pack='everyday';
   $('#lv').textContent=S.rounds;
   $('#clips').innerHTML=TIMES.map(t=>'<button data-time="'+t+'" aria-pressed="'+(t===S.time)+'">'+t+' seconds</button>').join('');
-  $('#packs').innerHTML=PACK_ORDER.concat('all').map(k=>'<button data-pack="'+k+'" aria-pressed="'+(k===S.pack)+'">'+esc(k==='all'?'Everything':PACKS[k].name)+'</button>').join('');
+  $('#packs').innerHTML=PACK_ORDER.concat('all').map(k=>'<button data-pack="'+k+'" aria-pressed="'+(k===S.pack)+'">'+esc(k==='all'?'Mix (no Christmas)':PACKS[k].name)+'</button>').join('');
   ls.set(SETKEY,S);
  },
  wireSetup(re){
@@ -132,7 +132,7 @@ run({
  },
  async start(H){
   const on=H.online();if(on.length<2)throw new Error('need at least 2 players.');
-  const st=H.SET.pack?H.SET:S,all=st.pack==='all'?PACK_ORDER.flatMap(k=>PACKS[k].prompts):(PACKS[st.pack]||PACKS.classic).prompts;
+  const st=H.SET.pack?H.SET:S,all=st.pack==='all'?PACK_ORDER.filter(k=>k!=='xmas').flatMap(k=>PACKS[k].prompts):(PACKS[st.pack]||PACKS.everyday).prompts;
   const rounds=Math.min(ROUNDS.includes(st.rounds)?st.rounds:5,all.length);
   const scores={};on.forEach(u=>{scores[u]={n:H.PL[u].name,s:0}});
   H.G={r:0,rounds,time:TIMES.includes(st.time)?st.time:45,prompts:shuffle(all.slice()).slice(0,rounds),scores,cur:null};
@@ -161,7 +161,7 @@ run({
    $('#rno').textContent='round '+r.round+' of '+r.rounds;$('#rq').textContent=r.prompt;
    $('#gr').innerHTML=r.groups.length?r.groups.map((g,i)=>{const T=TIER[g.tier],who=g.u.map(u=>esc(r.names[u]||'?')).join(', ');
     return'<div class="row'+(fresh?' cb-pop':'')+'" data-act="bad" data-g="'+esc(g.id)+'" style="'+(fresh?'animation-delay:'+Math.min(i,24)*70+'ms;':'')+'cursor:pointer;'+(g.bad?'opacity:.5;text-decoration:line-through':'')+'">'
-     +'<span><b>'+T.e+' '+esc(g.t)+'</b> <span class="d">'+T.n+(g.u.length>1?' · jingled':'')+'<br>'+who+'</span></span><b class="a">'+(g.bad?'✗':'+'+g.e)+'</b></div>'}).join(''):'<p class="ctr d">nobody wrote anything!</p>';
+     +'<span><b>'+T.e+' '+esc(g.t)+'</b> <span class="d">'+T.n+(g.u.length>1?' · matched':'')+'<br>'+who+'</span></span><b class="a">'+(g.bad?'✗':'+'+g.e)+'</b></div>'}).join(''):'<p class="ctr d">nobody wrote anything!</p>';
    const pl=Object.keys(r.names).filter(u=>r.pts[u]).sort((a,b)=>r.pts[b]-r.pts[a]);
    $('#rb').innerHTML=pl.length?'<h2>this round</h2>'+pl.map(u=>'<div class="row"><span>'+esc(r.names[u])+'</span><b class="a">+'+N(r.pts[u])+'</b></div>').join(''):'';
    $('#hb').innerHTML=boardHtml(r.board);$('#nx').textContent=r.last?'final scores ▶':'next round ▶';
@@ -200,7 +200,7 @@ run({
    const mine=r.groups.filter(g=>g.u.includes(me));
    $('#rt').textContent=(r.pts[me]?'+'+N(r.pts[me]):'+0');
    $('#mine').innerHTML=mine.length?mine.map((g,i)=>{const T=TIER[g.tier],oth=g.u.filter(u=>u!==me).map(u=>esc(r.names[u]||'?'));
-    return'<div class="row'+(fresh?' cb-pop':'')+'" style="'+(fresh?'animation-delay:'+Math.min(i,14)*80+'ms;':'')+(g.bad?'opacity:.5;text-decoration:line-through':'')+'"><span><b>'+T.e+' '+esc(g.t)+'</b> <span class="d">'+T.n+'<br>'+(g.bad?'crossed out':oth.length?'jingled with '+oth.join(', '):'only you!')+'</span></span><b class="a">'+(g.bad?'✗':'+'+g.e)+'</b></div>'}).join(''):'<p class="ctr d">You didn’t write any answers this round.</p>';
+    return'<div class="row'+(fresh?' cb-pop':'')+'" style="'+(fresh?'animation-delay:'+Math.min(i,14)*80+'ms;':'')+(g.bad?'opacity:.5;text-decoration:line-through':'')+'"><span><b>'+T.e+' '+esc(g.t)+'</b> <span class="d">'+T.n+'<br>'+(g.bad?'crossed out':oth.length?'matched with '+oth.join(', '):'only you!')+'</span></span><b class="a">'+(g.bad?'✗':'+'+g.e)+'</b></div>'}).join(''):'<p class="ctr d">You didn’t write any answers this round.</p>';
    $('#b').innerHTML=boardHtml(r.board);
    if(fresh)sfx.play(r.pts[me]?'cheer':'boo');
    return;

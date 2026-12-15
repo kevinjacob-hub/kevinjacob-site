@@ -1,8 +1,64 @@
-/* Prompts for Jingled. Each prompt has the answers people most often give, most popular first. They set how rare an answer is:
+/* Prompts for Longshot. Each prompt has the answers people most often give, most popular first. They set how rare an answer is:
    the first few are "common" (low points), later ones worth more, and anything not listed is "rare". "a/b" means two spellings of the same answer. */
 const P=(q,list)=>[q,list.split('|')];
 export const PACKS={
- classic:{name:'Christmas classics',prompts:[
+ everyday:{name:'Everyday life',prompts:[
+  P('Name something you do every morning','brush teeth|drink coffee|shower|eat breakfast|check phone|get dressed|make the bed|wake up|use the bathroom|feed the pet|stretch|read the news|do hair|pack lunch|check email'),
+  P('Name something you carry in your pocket','phone|keys|wallet|money|lip balm|gum|tissue|headphones|coins|pocket knife|mints|receipts|id|comb|handkerchief'),
+  P('Name something you find in a junk drawer','batteries|tape|pens|rubber bands|scissors|keys|screwdriver|matches|takeout menus|string|flashlight|paper clips|coins|glue|menus'),
+  P('Name something you do while waiting in line','check phone|talk|sigh|look around|play games|listen to music|text|scroll|read|people watch|tap my foot|shop|fidget|daydream|complain'),
+  P('Name a reason people are late','traffic|overslept|lost keys|weather|forgot something|car trouble|bad directions|kids|getting ready|couldn’t find parking|forgot the time|missed the bus|phone died|long line|a last-minute call'),
+  P('Name something you’d find in a bathroom','toilet|sink|mirror|towel|soap|toothbrush|shower|toilet paper|bathtub|toothpaste|shampoo|trash can|razor|scale|plunger'),
+  P('Name something people lose all the time','keys|phone|remote|wallet|socks|glasses|pens|umbrella|earbuds|their mind|wallet|charger|sunglasses|keys|a sock'),
+  P('Name something that is annoying','traffic|alarm clock|mosquitoes/mosquito|loud chewing|slow walkers|spam calls|long lines|ads|noise|being cold|waiting|a dripping faucet|popup ads|tailgating|a crying baby'),
+  P('Name something you do at a birthday party','eat cake|sing|open presents|blow out candles|play games|dance|eat|take photos|make a wish|talk|drink|laugh|decorate|pop balloons|hit a piñata'),
+  P('Name a household chore','dishes|laundry|vacuuming|sweeping|mopping|cooking|dusting|cleaning the bathroom|taking out the trash|mowing the lawn|making the bed|folding clothes|grocery shopping|washing windows|weeding'),
+  P('Name something you can do with a pencil','write|draw|erase|sharpen|doodle|chew on it|poke|stab|test|take notes|do math|sketch|color|scratch your head|tap'),
+  P('Name something people do on their phones','text|scroll|call|take photos|play games|check social media|watch videos|google|email|listen to music|shop|bank|get directions|read|set alarms'),
+ ]},
+ food:{name:'Food & drink',prompts:[
+  P('Name a pizza topping','pepperoni|cheese|sausage|mushrooms|onions|bacon|olives|green peppers|pineapple|ham|extra cheese|jalapeños|spinach|chicken|anchovies'),
+  P('Name an ice cream flavor','vanilla|chocolate|strawberry|cookie dough|mint chocolate chip|cookies and cream|butter pecan|rocky road|coffee|neapolitan|cookie butter|pistachio|salted caramel|birthday cake|rainbow sherbet'),
+  P('Name something you put on a burger','cheese|lettuce|tomato|ketchup|pickles|onion|bacon|mustard|mayo|bbq sauce|avocado|egg|jalapeños|mushrooms|special sauce'),
+  P('Name a breakfast food','eggs|bacon|pancakes|toast|cereal|waffles|sausage|oatmeal|bagel|french toast|fruit|yogurt|hash browns|muffin|biscuits'),
+  P('Name a fruit that’s red','apple|strawberry|cherry|watermelon|raspberry|cranberry|pomegranate|tomato|grapes|plum|red grapes|cherries|dragon fruit|rhubarb|currant'),
+  P('Name a type of pasta','spaghetti|penne|macaroni|fettuccine|lasagna|ravioli|linguine|rigatoni|tortellini|fusilli|angel hair|bowtie|ziti|orzo|gnocchi'),
+  P('Name something you put in a sandwich','cheese|turkey|ham|lettuce|tomato|mayo|bacon|mustard|peanut butter|jelly|pickles|chicken|tuna|onion|avocado'),
+  P('Name a snack you’d eat at the movies','popcorn|candy|soda|nachos|pretzel|chocolate|hot dog|m&ms|twizzlers|skittles|ice cream|pizza|slushie|junior mints|milk duds'),
+  P('Name something you grill','burgers|hot dogs|steak|chicken|ribs|corn|sausage|fish|shrimp|vegetables|kebabs|pork chops|bratwurst|pineapple|marshmallows'),
+  P('Name a type of cheese','cheddar|mozzarella|swiss|parmesan|american|provolone|brie|gouda|feta|blue cheese|pepper jack|cream cheese|colby|goat cheese|gruyère'),
+  P('Name a fast food restaurant','mcdonald’s/mcdonalds|burger king|wendy’s/wendys|taco bell|kfc|subway|chick-fil-a|in-n-out|chipotle|pizza hut|domino’s/dominos|popeyes|five guys|sonic|arby’s/arbys'),
+  P('Name something you put on toast','butter|jam|peanut butter|avocado|honey|nutella|cinnamon|eggs|cream cheese|cheese|jelly|bacon|tomato|marmalade|hummus'),
+ ]},
+ fun:{name:'Movies, music & games',prompts:[
+  P('Name a Disney movie','the lion king|frozen|aladdin|beauty and the beast|moana|finding nemo|toy story|cinderella|the little mermaid|snow white|encanto|mulan|up|tangled|cars'),
+  P('Name a superhero','batman|superman|spider-man|iron man|wonder woman|captain america|thor|hulk|black panther|flash|aquaman|wolverine|deadpool|black widow|green lantern'),
+  P('Name a board game','monopoly|scrabble|clue|risk|sorry|battleship|chess|checkers|candy land|trouble|life|uno|catan|connect four|jenga'),
+  P('Name a musical instrument','guitar|piano|drums|violin|trumpet|flute|saxophone|bass|cello|clarinet|harp|trombone|ukulele|banjo|harmonica'),
+  P('Name a famous cartoon character','mickey mouse|bugs bunny|spongebob|homer simpson|scooby-doo|tom|jerry|donald duck|snoopy|winnie the pooh|popeye|garfield|daffy duck|pikachu|fred flintstone'),
+  P('Name a Harry Potter character','harry|hermione|ron|dumbledore|snape|voldemort|hagrid|draco|sirius|neville|luna|dobby|mcgonagall|ginny|fred'),
+  P('Name a TV show everyone has heard of','friends|the office|seinfeld|game of thrones|breaking bad|the simpsons|stranger things|grey’s anatomy|lost|how i met your mother|the walking dead|south park|modern family|family guy|the sopranos'),
+  P('Name something you see at a concert','stage|lights|crowd|speakers|band|guitar|singer|drums|phones|security|merch|drinks|dancing|fans|smoke'),
+  P('Name a video game','mario|zelda|minecraft|fortnite|pokémon/pokemon|tetris|call of duty|pac-man|sonic|halo|grand theft auto|the sims|madden|animal crossing|roblox'),
+  P('Name a famous duo','batman and robin|peanut butter and jelly|bonnie and clyde|tom and jerry|salt and pepper|romeo and juliet|simon and garfunkel|ben and jerry|laurel and hardy|mario and luigi|sonny and cher|abbott and costello|bert and ernie|hall and oates|timon and pumbaa'),
+  P('Name a type of dance','ballet|salsa|tango|hip hop|tap|waltz|breakdance|swing|line dancing|jazz|polka|ballroom|the twist|macarena|the floss'),
+  P('Name something in a magician’s act','rabbit|hat|wand|cards|top hat|cape|scarf|handkerchief|assistant|dove|coin|box|mirror|smoke|rope'),
+ ]},
+ world:{name:'Animals, nature & places',prompts:[
+  P('Name an animal you’d see at the zoo','lion|elephant|giraffe|monkey|tiger|zebra|bear|penguin|hippo|gorilla|kangaroo|flamingo|panda|snake|rhino'),
+  P('Name a farm animal','cow|pig|chicken|horse|sheep|goat|duck|turkey|donkey|rooster|llama|rabbit|bull|lamb|ox'),
+  P('Name a US state','california|texas|florida|new york|alaska|hawaii|ohio|nevada|arizona|colorado|illinois|georgia|washington|oregon|michigan'),
+  P('Name something you see at the beach','sand|waves|seagulls/seagull|umbrella|shells|sun|ocean|surfboard|towels|crabs|sunscreen|boats|lifeguard|swimsuit|sandcastle'),
+  P('Name a country in Europe','france|italy|spain|germany|england|greece|portugal|ireland|sweden|netherlands|switzerland|norway|poland|austria|belgium'),
+  P('Name something you take on a camping trip','tent|sleeping bag|flashlight|food|marshmallows|water|firewood|matches|bug spray|cooler|chairs|lantern|backpack|map|first aid kit'),
+  P('Name a kind of tree','oak|pine|maple|palm|birch|willow|elm|cedar|redwood|apple|cherry|spruce|fir|cypress|aspen'),
+  P('Name a bird','eagle|robin|owl|crow|sparrow|blue jay|pigeon|hawk|duck|seagull|parrot|cardinal|penguin|woodpecker|hummingbird'),
+  P('Name a type of weather','rain|snow|sunny|cloudy|windy|fog|thunderstorm|hail|hurricane|tornado|sleet|drizzle|humid|blizzard|heat wave'),
+  P('Name a city people dream of visiting','paris|new york|tokyo|london|rome|venice|barcelona|sydney|dubai|las vegas|bali|amsterdam|hawaii|santorini|rio'),
+  P('Name something you find in a forest','trees|squirrels|birds|deer|mushrooms|leaves|bugs|bears|moss|rocks|owls|streams|flowers|logs|rabbits'),
+  P('Name a type of fish','salmon|tuna|goldfish|shark|trout|cod|bass|catfish|clownfish|swordfish|tilapia|halibut|sardine|eel|koi'),
+ ]},
+ xmas:{name:'Christmas',prompts:[
   P('Name something you find under the tree','presents/gifts/present|toys|wrapping paper|boxes|socks|clothes|ornaments|cards|tree skirt|candy|a puppy|books|gift cards'),
   P('Name something you hang on a Christmas tree','ornaments/ornament|lights|tinsel|star|candy canes/candy cane|garland|angel|bows|popcorn|baubles/bauble|icicles|ribbon|photos'),
   P('Name one of Santa’s reindeer','rudolph|dasher|dancer|prancer|vixen|comet|cupid|donner|blitzen'),
@@ -15,8 +71,6 @@ export const PACKS={
   P('Name something you do with the family at Christmas','eat|open presents|watch movies|play games|decorate the tree|sing|bake cookies|go to church|talk|argue|drive|sleep|take photos|read|hug'),
   P('Name something you wrap','presents/gifts/present|boxes|toys|books|clothes|bikes|candy|jewelry|surprises|socks|gift cards|a car|bottles|a sandwich'),
   P('Name something that could go wrong on Christmas','burning dinner|forgetting gifts|power outage|spilling|bad weather|broken lights|tangled lights|dry turkey|a fight|sick kids|flat tire|no tape|late flight|wrong size|a tree falling'),
- ]},
- food:{name:'Christmas food & drink',prompts:[
   P('Name a Christmas cookie','sugar cookie/sugar cookies|gingerbread|chocolate chip|snickerdoodle|peanut butter blossom|shortbread|thumbprint|oatmeal raisin|candy cane cookie|peppermint|fudge|macaroon|biscotti|spritz|snowball'),
   P('Name something you eat at a Christmas dinner','turkey|ham|mashed potatoes|stuffing|gravy|green beans|rolls|cranberry sauce|pie|prime rib|mac and cheese|corn|casserole|sweet potatoes|salad'),
   P('Name a hot drink for winter','hot chocolate/cocoa|coffee|tea|cider|mulled wine|hot toddy|eggnog|latte|chai|peppermint mocha|warm milk|soup|spiced cider|irish coffee|apple cider'),
@@ -29,8 +83,6 @@ export const PACKS={
   P('Name a holiday dessert','pie|cake|cookies|fudge|pudding|brownies|ice cream|gingerbread|yule log|cheesecake|trifle|cobbler|baklava|cupcakes|eggnog'),
   P('Name something you put on a charcuterie board','cheese|crackers|salami|grapes|nuts|olives|fruit|jam|prosciutto|chocolate|bread|honey|pickles|brie|dried fruit'),
   P('Name something you stuff','turkey|stockings|chicken|pepper|a pillow|mushrooms|peppers|a bag|a suitcase|your face|a tote|an envelope|a pie|a toy|a pumpkin'),
- ]},
- screen:{name:'Movies, songs & characters',prompts:[
   P('Name a Christmas movie','elf|home alone|the grinch|a christmas story|the polar express|national lampoon’s christmas vacation|love actually|it’s a wonderful life|the santa clause|jingle all the way|the nightmare before christmas|frozen|miracle on 34th street|die hard|white christmas'),
   P('Name a Christmas song','jingle bells|silent night|all i want for christmas is you|rudolph the red-nosed reindeer|white christmas|last christmas|deck the halls|joy to the world|frosty the snowman|let it snow|o holy night|santa baby|feliz navidad|winter wonderland|the first noel'),
   P('Name a character from a Christmas story','santa|rudolph|the grinch|scrooge|frosty|buddy|elsa|tiny tim|mrs. claus|an elf|kevin|olaf|jack frost|clarence|cindy lou who'),
@@ -43,8 +95,6 @@ export const PACKS={
   P('Name a Christmas song with a person’s name in it','rudolph|frosty|santa claus is coming to town|mary did you know|mister heatmiser|mr. grinch|feliz navidad|oh holy night|jesus|little drummer boy|good king wenceslas|ave maria|nuttin for christmas|dominick the donkey|wonderful christmastime'),
   P('Name a toy kids ask Santa for','lego|barbie|doll|bike|video game|ps5/playstation|nintendo switch/switch|nerf gun|puppy|stuffed animal|hot wheels|iphone|robot|trampoline|drone'),
   P('Name something Santa does','delivers presents|checks his list|flies|eats cookies|laughs|goes down chimneys|says ho ho ho|drinks milk|rides a sleigh|visits kids|makes toys|sees you when you’re sleeping|gets lost|climbs on the roof|has a beard'),
- ]},
- winter:{name:'Winter & cozy',prompts:[
   P('Name something you wear in the snow','coat|boots|gloves|hat|scarf|snow pants|mittens|jacket|beanie|hoodie|earmuffs|socks|long underwear|goggles|snowsuit'),
   P('Name a winter activity','skiing|sledding|snowboarding|building a snowman|ice skating|snowball fight|hot chocolate|snowshoeing|baking|reading|hiking|snow angels|hockey|watching movies|staying inside'),
   P('Name something that’s cold','ice|snow|ice cream|winter|a fridge|freezer|popsicle|water|penguin|polar bear|wind|metal|my hands|frost|north pole'),
@@ -59,4 +109,4 @@ export const PACKS={
   P('Name something you scrape or shovel','snow|ice|windshield|driveway|sidewalk|dirt|a car|the walk|a roof|the porch|gravel|paint|a plate|your boots|manure'),
  ]}
 };
-export const PACK_ORDER=['classic','food','screen','winter'];
+export const PACK_ORDER=['everyday','food','fun','world','xmas'];
