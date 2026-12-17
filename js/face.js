@@ -21,16 +21,22 @@ const apply=s=>{box.dataset.st=s;show(frameFor(s));
 const go=(s,ms)=>{if(s===st&&!ms)return;st=s;hold=ms?performance.now()+ms:0;apply(s);document.dispatchEvent(new CustomEvent('kev-state',{detail:s}))};
 const want=()=>{const t=KEV.idle();return t<6?'awake':t<12?'bored':t<16?'yawn':t<KEV.SLEEP?'drowsy':'asleep'};
 
-// eyes follow the pointer: left, right, up, down or straight on. shake the mouse wildly and he gets dizzy.
-let lx=0,ldir=0,revs=[],dizzyAt=-1e9;
+// eyes follow the pointer: left, right, up, down or straight on. he gets dizzy if you shake the mouse back and forth,
+// or swing it around so his eyes hop between the four directions twice over, quickly.
+let lx=0,ldir=0,revs=[],hops=[],lastDir='',dizzyAt=-1e9;
 const look=(x,y)=>{const r=box.getBoundingClientRect(),kx=Math.max(-1,Math.min(1,(x-(r.left+r.width*.5))/(r.width*.9))),ky=Math.max(-1,Math.min(1,(y-(r.top+r.height*.38))/(r.height*.9)));
  const f=Math.abs(ky)>.3&&Math.abs(ky)>=Math.abs(kx)*.7?(ky<0?'up':'down'):kx<-.2?'left':kx>.2?'right':'smile';return{f,kx}};
+const spun=(f,now)=>{ // eyes moved to a new one of the four directions; eight hops inside ~2.6s is two laps
+ if(f==='smile'||f===lastDir)return false;lastDir=f;hops.push(now);hops=hops.filter(t=>now-t<2600);
+ if(hops.length>=8&&now-dizzyAt>6000){hops=[];dizzyAt=now;return true}return false};
 const shaken=(x,now)=>{const d=x-lx;if(Math.abs(d)<36)return false;lx=x;const dir=d>0?1:-1;
  if(dir!==ldir){ldir=dir;revs.push(now)}revs=revs.filter(t=>now-t<1100);
  if(revs.length>=7&&now-dizzyAt>6000){revs=[];dizzyAt=now;return true}return false};
 const ptr=e=>{const now=performance.now();lastPtr=now;if(st==='asleep'||st==='drowsy'||st==='yawn'||st==='laugh'||st==='dizzy')return;const t=e.touches?e.touches[0]:e;if(!t)return;
  if(!e.touches&&(st==='awake'||st==='bored'||st==='wake')&&shaken(t.clientX,now)){msg='whoa… easy… everything’s spinning…';go('dizzy',2600);return}
- const g=look(t.clientX,t.clientY);gaze=g.f;
+ const g=look(t.clientX,t.clientY);
+ if(!e.touches&&(st==='awake'||st==='bored'||st==='wake')&&spun(g.f,now)){msg='whoa… my eyes are spinning…';go('dizzy',2600);return}
+ gaze=g.f;
  if(st==='awake'||st==='bored')show(gaze);
  if(!calm&&(st==='awake'||st==='bored'||st==='wake'))sway.style.transform='translateX('+(g.kx*5).toFixed(1)+'px) rotate('+(g.kx*1.6).toFixed(2)+'deg)'};
 addEventListener('mousemove',ptr,{passive:true});addEventListener('touchmove',ptr,{passive:true});addEventListener('touchstart',ptr,{passive:true});
@@ -49,9 +55,8 @@ const poke=e=>{const n=performance.now();pokes=n-pokeAt<3500?pokes+1:1;pokeAt=n;
  if(sleepy){s='annoyed';msg='i was sleeping…'}
  else if(pokes===1)msg='hehe!';else if(pokes===2)msg='that tickles';
  else if(pokes===3){s='annoyed';msg='ok, that’s enough…'}
- else if(pokes>=8){s='dizzy';msg='ow… ok… i need to sit down…'}
  else{s='angry';msg=pokes>5?'RIGHT. THAT’S IT. 😤':'i said stop!'}
- go(s,s==='laugh'?1100:s==='dizzy'?2600:1700);if(e.preventDefault)e.preventDefault()};
+ go(s,s==='laugh'?1100:1700);if(e.preventDefault)e.preventDefault()};
 box.addEventListener('pointerdown',poke);
 box.tabIndex=0;box.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')poke(e)});
 apply('awake');
