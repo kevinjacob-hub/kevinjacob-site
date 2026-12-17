@@ -36,7 +36,7 @@ const NOTES={
   ['.foot','l',['smile','laugh'],'thanks for reading all of that. genuinely.']]
 }[page]||[];
 if(!NOTES.length)return;
-const IMG=n=>(window.KEV_BASE||'')+'images/kev/'+n+'.webp';
+const IMG=n=>(window.KEV_BASE||'')+'images/kev/'+n+'.webp?v=3';
 const el=document.createElement('aside');el.className='sk';el.setAttribute('role','note');el.setAttribute('aria-live','polite');
 el.innerHTML='<p class="sk-bub"><span class="g"></span><span class="t"></span></p><div class="sk-face"><img alt="" decoding="async"></div>';
 document.body.append(el);
