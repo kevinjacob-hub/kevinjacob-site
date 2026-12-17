@@ -42,7 +42,7 @@ el.innerHTML='<p class="sk-bub"><span class="g"></span><span class="t"></span></
 document.body.append(el);
 const img=el.querySelector('img'),ghost=el.querySelector('.g'),txt=el.querySelector('.t');
 const items=NOTES.map(([sel,side,faces,text])=>({a:document.querySelector(sel),side,faces,text})).filter(i=>i.a);
-new Set(items.flatMap(i=>i.faces.concat(['left','right','smile']))).forEach(f=>{if(f!=='look'){const p=new Image();p.src=IMG(f)}});
+new Set(items.flatMap(i=>i.faces.concat(['left','right','smile','up','down']))).forEach(f=>{if(f!=='look'){const p=new Image();p.src=IMG(f)}});
 let shown=-1,want=-1,busy=false,moving=false;
 const wait=ms=>new Promise(r=>setTimeout(r,calm?Math.min(ms,60):ms));
 const compact=()=>innerWidth<1100;
@@ -52,7 +52,19 @@ const geom=it=>{const m=document.querySelector('main').getBoundingClientRect(),L
  el.style.width=gw+'px';el.style.setProperty('--fw',Math.min(gw,200)+'px');
  el.style.left=(it.side==='l'?Math.max(8,L-gw-16):R+16)+'px'};
 const lift=()=>{const open=document.documentElement.classList.contains('kt-open');el.style.bottom=open?(parseInt(getComputedStyle(document.documentElement).getPropertyValue('--kth'))||0)+'px':'0px'};
-const frame=(it,f)=>IMG(f==='look'?(it.side==='l'?'right':'left'):f);
+// 'look' means he glances at wherever your cursor is (up, down, left, right or straight on); with no cursor (a phone) he glances toward the page
+let px=null,py=0;
+const lookAt=()=>{if(px===null)return null;const r=img.getBoundingClientRect();if(!r.width||!r.height)return null;
+ const kx=(px-(r.left+r.width*.5))/(r.width*.9),ky=(py-(r.top+r.height*.38))/(r.height*.9);
+ return Math.abs(ky)>.3&&Math.abs(ky)>=Math.abs(kx)*.7?(ky<0?'up':'down'):kx<-.2?'left':kx>.2?'right':'smile'};
+const frame=(it,f)=>IMG(f==='look'?(lookAt()||(it.side==='l'?'right':'left')):f);
+// when he's done talking, his eyes keep following the cursor
+let pf=0;
+addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;px=e.clientX;py=e.clientY;
+ if(pf)return;pf=requestAnimationFrame(()=>{pf=0;
+  if(shown<0||moving||!el.classList.contains('on')||txt.classList.contains('typing'))return;
+  const it=items[shown];if(!it)return;
+  const f=it.faces[1];if(f==='look'||f==='smile'){const g=lookAt();if(g)img.src=IMG(g)}})},{passive:true});
 // one note plays start to finish and is never cut off by scrolling; if you've moved on it just types a bit faster
 const play=async it=>{moving=true;
  if(el.classList.contains('on')){el.classList.remove('on');await wait(230)}
