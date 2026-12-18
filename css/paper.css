@@ -268,3 +268,25 @@ html.kt-open hr{border-color:var(--line)}
 html.kt-open ::selection{background:var(--ok);color:var(--onacc)}
 html.kt-open{scrollbar-color:var(--line) var(--bg)}
 body{transition:background-color .35s,color .35s}
+
+/* hacker mode, layout: the original site's README look */
+html.kt-open .wrap,html.kt-open .nav{max-width:900px}
+html.kt-open .hero{align-items:start}
+html.kt-open .hero-text,html.kt-open .piece{display:none}
+html.kt-open .hkhome h1{font-size:22px;margin:0 0 6px}
+html.kt-open .hkhome .hello{min-height:6.6em;margin-bottom:6px}
+html.kt-open .hkhome .tl{white-space:pre-wrap}
+html.kt-open .hkhome .tl.typing::after{content:"█";color:var(--ok);animation:kcur 1s steps(2) infinite}
+html.kt-open .cur{animation:kcur 1s steps(2) infinite}@keyframes kcur{50%{opacity:0}}
+html.kt-open .hkhome .nf{display:flex;flex-wrap:wrap;gap:8px 34px;align-items:flex-start;margin:14px 0 16px}
+html.kt-open .hkhome .art{margin:0;color:var(--acc);font:inherit;font-size:13px;line-height:1.2;white-space:pre}
+html.kt-open .hkhome .kv{display:grid;grid-template-columns:max-content 1fr;gap:3px 16px;flex:1;min-width:0;font-size:13px}
+html.kt-open .hkhome .kv .k{color:var(--ok)}html.kt-open .hkhome .kv .rule{grid-column:1/-1;color:var(--dim)}
+html.kt-open .hkhome .u{color:var(--ok)}html.kt-open .hkhome .d{color:var(--dim)}
+html.kt-open .hkhome .links{display:flex;flex-wrap:wrap;gap:6px 18px;margin:10px 0}
+html.kt-open .hkhome .cta{border:1px solid var(--acc);border-radius:6px;padding:5px 12px;color:var(--acc);text-decoration:none}
+html.kt-open h2{font-size:18px;margin:40px 0 12px}
+html.kt-open h2::after{content:":$|";color:var(--ok)}
+html.kt-open h2 small{display:inline;font:inherit;font-size:13px;color:var(--dim);margin:0 10px 0 0}
+html.kt-open h2 small::before{content:"// "}
+html.kt-open .door{border-radius:8px;border:1px solid var(--line);background:var(--panel);transform:none}

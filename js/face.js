@@ -6,7 +6,7 @@ const box=document.getElementById('face'),say=document.getElementById('face-say'
 if(!box)return;
 const sway=box.querySelector('.ksway'),stack=box.querySelector('.kstack');
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const NAMES=['smile','left','right','blink','laugh','yawn','drowsy','asleep','surprised','annoyed','angry','up','down','dizzy','hacker','hacker_laugh'],imgs={};
+const NAMES=['smile','left','right','blink','laugh','yawn','drowsy','asleep','surprised','annoyed','angry','up','down','dizzy','hacker','hacker_laugh','hacker_surprised'],imgs={};
 NAMES.forEach(n=>{let el=stack.querySelector('[data-f="'+n+'"]');if(!el){el=new Image();el.src='images/kev/'+n+'.webp?v=3';el.alt='';el.decoding='async';el.dataset.f=n;stack.append(el)}imgs[n]=el});
 box.setAttribute('role','img');box.setAttribute('aria-label','A cartoon of Kevin. Move the pointer and his eyes follow it; leave it alone and he falls asleep.');
 
