@@ -200,13 +200,13 @@ root.addEventListener('click',e=>{const a=e.target.closest('a[href]');if(a&&!hre
  const u=a.getAttribute('href');goto(u)}});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!root.hidden){setOpen(false);return}
  const t=e.target,typing=t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable);
- if(e.key==='`'&&!typing&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();setOpen(root.hidden)}});
+ if(e.key==='`'&&!typing&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();location.href='hacker.html'}});
 addEventListener('pagehide',save);
 addEventListener('resize',()=>{if(!root.hidden)document.documentElement.style.setProperty('--kth',root.offsetHeight+'px')});
 
 // the button in the nav
 const nav=document.querySelector('.nav');
-if(nav){const b=document.createElement('button');b.type='button';b.className='hk';b.textContent='>_ hacker mode';b.title='Open the command line (shortcut: `)';b.onclick=()=>setOpen(root.hidden);nav.append(b)}
+if(nav){const b=document.createElement('button');b.type='button';b.className='hk';b.textContent='>_ hacker mode';b.title='Switch to the original terminal-style site, with me in it (shortcut: `)';b.onclick=()=>{location.href='hacker.html'};nav.append(b)}
 window.KTERM={open:()=>setOpen(true),close:()=>setOpen(false),run};
 try{if(sessionStorage.getItem(OK)==='1'){sessionStorage.removeItem(OK);setOpen(true)}}catch(_){}
 })();

@@ -1,0 +1,26 @@
+#face{position:relative;width:100%;aspect-ratio:944/924;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.ksway{position:absolute;top:0;right:0;bottom:0;left:0;inset:0;transform-origin:50% 100%;transition:transform .35s ease-out}
+.kstack{position:absolute;top:0;right:0;bottom:0;left:0;inset:0;transform-origin:50% 100%;-webkit-mask-image:linear-gradient(#000 90%,transparent);mask-image:linear-gradient(#000 90%,transparent)}
+.kstack img{position:absolute;top:0;right:0;bottom:0;left:0;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;pointer-events:none;-webkit-user-drag:none}
+.kstack img.on{opacity:1}
+#face:focus-visible{outline:2px solid var(--acc);outline-offset:6px;border-radius:12px}
+.kz,.kbang,.kq{position:absolute;font:700 46px/1 "JetBrains Mono",monospace;opacity:0;pointer-events:none}
+.kz{right:4%;top:14%;color:#6e7a9a}.k2{right:-2%;top:6%;font-size:34px}.k3{right:-6%;top:-1%;font-size:26px}
+.kbang{left:50%;top:-12%;margin-left:-12px;font-size:64px;color:var(--acc)}
+.kq{right:2%;top:2%;font-size:60px;color:var(--acc)}
+#face[data-st=asleep] .kz{animation:zfloat 2.8s ease-in infinite}#face[data-st=asleep] .k2{animation-delay:.9s}#face[data-st=asleep] .k3{animation-delay:1.8s}
+#face[data-st=wake] .kbang{opacity:1;animation:pop .35s cubic-bezier(.3,1.8,.5,1)}
+#face[data-st=bored] .kq{opacity:1;animation:pop .35s cubic-bezier(.3,1.8,.5,1)}
+#face[data-st=asleep] .kstack{animation:breathe 3.4s ease-in-out infinite}
+#face[data-st=drowsy] .kstack{animation:nod 2.4s ease-in-out infinite}
+#face[data-st=laugh] .kstack{animation:shake .5s ease-in-out}
+@keyframes zfloat{0%{opacity:0;transform:translate(-8px,14px)}20%{opacity:1}100%{opacity:0;transform:translate(14px,-22px)}}
+@keyframes pop{0%{transform:scale(.2)}100%{transform:scale(1)}}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.02,1.012)}}
+@keyframes nod{0%,100%{transform:rotate(0)}45%{transform:rotate(2.2deg) translateY(5px)}60%{transform:rotate(-.6deg)}}
+@keyframes shake{0%,100%{transform:rotate(0)}20%{transform:rotate(-2.5deg) translateY(-4px)}50%{transform:rotate(2.5deg) translateY(-2px)}80%{transform:rotate(-1deg)}}
+#face[data-st=angry] .kstack{animation:shake .3s ease-in-out 4}
+#face[data-st=annoyed] .kstack{animation:shake .5s ease-in-out}
+@keyframes wobble{0%,100%{transform:rotate(0)}25%{transform:rotate(-3deg) translateX(-5px)}75%{transform:rotate(3deg) translateX(5px)}}
+#face[data-st=dizzy] .kstack{animation:wobble 1.1s ease-in-out infinite}
+.kface .say{margin:2px 0 0;min-height:30px;text-align:center;color:var(--acc)}

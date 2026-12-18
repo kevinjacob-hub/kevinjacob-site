@@ -41,7 +41,6 @@ const el=document.createElement('aside');el.className='sk';el.setAttribute('role
 el.innerHTML='<p class="sk-bub"><span class="g"></span><span class="t"></span></p><div class="sk-face"><img alt="" decoding="async"></div>';
 document.body.append(el);
 const img=el.querySelector('img'),ghost=el.querySelector('.g'),txt=el.querySelector('.t');
-new MutationObserver(()=>{img.src=IMG('smile')}).observe(document.documentElement,{attributes:true,attributeFilter:['class']});   // hacker mode on/off swaps his drawing (IMG is defined below, it only runs later)
 const items=NOTES.map(([sel,side,faces,text])=>({a:document.querySelector(sel),side,faces,text})).filter(i=>i.a);
 new Set(items.flatMap(i=>i.faces.concat(['left','right','smile','up','down']))).forEach(f=>{if(f!=='look'){const p=new Image();p.src=IMG(f)}});
 let shown=-1,want=-1,busy=false,moving=false;

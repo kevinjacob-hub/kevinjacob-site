@@ -17,7 +17,8 @@ const kf=n=>window.kevFrame?window.kevFrame(n):n;
 let shown=imgs.smile;
 const paint=()=>{const el=imgs[kf(cur)]||imgs[cur];if(el!==shown){shown.classList.remove('on');el.classList.add('on');shown=el}};
 const show=n=>{if(n===cur)return;cur=n;paint()};
-new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:['class']});   // hacker mode on/off swaps the drawing
+if(kf(cur)!==cur)paint();
+
 const frameFor=s=>s==='awake'||s==='bored'?gaze:s==='yawn'?'yawn':s==='drowsy'?'drowsy':s==='asleep'?'asleep':s==='wake'?'surprised':s==='laugh'?'laugh':s==='annoyed'?'annoyed':s==='angry'?'angry':s==='dizzy'?'dizzy':'smile';
 const apply=s=>{box.dataset.st=s;show(frameFor(s));
  if(say)say.textContent=msg||(SAY[s]||SAY.awake);msg='';
