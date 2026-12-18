@@ -251,3 +251,20 @@ html[data-skin=christmas] #face::after{content:"";position:absolute;left:27%;top
 .how b{flex:none;width:34px;height:34px;border-radius:50%;border:1.5px solid var(--fg);display:grid;place-items:center;font:700 20px var(--hand);background:var(--hl);color:#1f1d1a}
 .how em{font-style:normal;font-weight:600}
 @media(prefers-reduced-motion:reduce){.gdoor{transition:none}}
+
+/* ---- hacker mode: while the terminal is open the whole site wears the original dark, monospace look ---- */
+html.kt-open,html.kt-open[data-skin]{--bg:#0d1424;--fg:#e8e4d4;--dim:#7b87a6;--acc:#ff8fa3;--ok:#8ff0c0;--panel:#121b30;--line:rgba(143,240,192,.16);--hl:#2b4a52;--onacc:#0d1424;--card:#16213a;--soft:#1a2745;--t1:#243050;--t2:#3a2a3a;--t3:#1d3a38;--wash:rgba(0,0,0,.6);color-scheme:dark;
+ --serif:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;--sans:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;--hand:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+html.kt-open body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:14px;line-height:1.65}
+html.kt-open h1,html.kt-open h2,html.kt-open h3{font-family:var(--serif);color:var(--acc);letter-spacing:0;font-style:normal}
+html.kt-open h1 em,html.kt-open h2 em{font-style:normal;color:var(--ok)}
+html.kt-open *{box-shadow:none!important;text-shadow:none!important}
+html.kt-open a{color:var(--acc)}
+html.kt-open .nav a,html.kt-open .nav button{color:var(--dim)}html.kt-open .nav a:hover,html.kt-open .nav a[aria-current],html.kt-open .nav button:hover{color:var(--ok)}
+html.kt-open .btn,html.kt-open button:not(.hk):not(.skin button):not(.skin-pop button){border-radius:6px;border-width:1px}
+html.kt-open .pol,html.kt-open .card,html.kt-open .note,html.kt-open .t,html.kt-open [class*=card]{border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--fg)}
+html.kt-open .pol{transform:none}
+html.kt-open hr{border-color:var(--line)}
+html.kt-open ::selection{background:var(--ok);color:var(--onacc)}
+html.kt-open{scrollbar-color:var(--line) var(--bg)}
+body{transition:background-color .35s,color .35s}

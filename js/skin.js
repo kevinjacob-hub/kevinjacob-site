@@ -31,6 +31,10 @@ const xmas=on=>{
 addEventListener('resize',()=>{if(canvas){size();seed()}});
 set(get()||'paper',false);
 window.SKIN={list:ids,set,get:()=>root.dataset.skin||'paper'};
+// Hacker mode (the terminal is open): the whole site goes dark-and-mono like the original, and the face puts on sunglasses and a hoodie.
+const HK={laugh:'hacker_laugh',surprised:0,annoyed:0,angry:0,dizzy:0};
+window.kevFrame=n=>root.classList.contains('kt-open')?(n in HK?(HK[n]||n):'hacker'):n;
+let fontOn=0;new MutationObserver(()=>{if(root.classList.contains('kt-open')&&!fontOn){fontOn=1;const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap';document.head.append(l)}}).observe(root,{attributes:true,attributeFilter:['class']});
 const build=()=>{const nav=document.querySelector('.nav,.bar');if(!nav||nav.querySelector('.skin'))return;
  const w=document.createElement('div');w.className='skin';
  w.innerHTML='<button type="button" aria-haspopup="true" aria-expanded="false">🎨 theme</button><div class="skin-pop" role="menu">'+SKINS.map(s=>'<button type="button" role="menuitem" data-k="'+s[0]+'"><span class="sw" style="background:linear-gradient(135deg,'+s[2]+' 55%,'+s[3]+' 55%)"></span>'+s[1]+'</button>').join('')+'</div>';

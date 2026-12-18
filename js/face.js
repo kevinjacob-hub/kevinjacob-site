@@ -6,14 +6,18 @@ const box=document.getElementById('face'),say=document.getElementById('face-say'
 if(!box)return;
 const sway=box.querySelector('.ksway'),stack=box.querySelector('.kstack');
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const NAMES=['smile','left','right','blink','laugh','yawn','drowsy','asleep','surprised','annoyed','angry','up','down','dizzy'],imgs={};
+const NAMES=['smile','left','right','blink','laugh','yawn','drowsy','asleep','surprised','annoyed','angry','up','down','dizzy','hacker','hacker_laugh'],imgs={};
 NAMES.forEach(n=>{let el=stack.querySelector('[data-f="'+n+'"]');if(!el){el=new Image();el.src='images/kev/'+n+'.webp?v=3';el.alt='';el.decoding='async';el.dataset.f=n;stack.append(el)}imgs[n]=el});
 box.setAttribute('role','img');box.setAttribute('aria-label','A cartoon of Kevin. Move the pointer and his eyes follow it; leave it alone and he falls asleep.');
 
 const SAY={awake:'hi, i’m kevin.',bored:'…you still there?',yawn:'*yaaaawn*',drowsy:'just resting my eyes…',asleep:'zzz… zzz…',wake:'oh! i’m up! i’m up!',back:'hi again.',dizzy:'whoa… everything’s spinning…'};
 let msg='',st='awake',cur='smile',hold=0,pokes=0,pokeAt=0,lastPtr=0,gaze='smile';
 imgs.smile.classList.add('on');
-const show=n=>{if(n===cur)return;imgs[cur].classList.remove('on');imgs[n].classList.add('on');cur=n};
+const kf=n=>window.kevFrame?window.kevFrame(n):n;
+let shown=imgs.smile;
+const paint=()=>{const el=imgs[kf(cur)]||imgs[cur];if(el!==shown){shown.classList.remove('on');el.classList.add('on');shown=el}};
+const show=n=>{if(n===cur)return;cur=n;paint()};
+new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:['class']});   // hacker mode on/off swaps the drawing
 const frameFor=s=>s==='awake'||s==='bored'?gaze:s==='yawn'?'yawn':s==='drowsy'?'drowsy':s==='asleep'?'asleep':s==='wake'?'surprised':s==='laugh'?'laugh':s==='annoyed'?'annoyed':s==='angry'?'angry':s==='dizzy'?'dizzy':'smile';
 const apply=s=>{box.dataset.st=s;show(frameFor(s));
  if(say)say.textContent=msg||(SAY[s]||SAY.awake);msg='';
